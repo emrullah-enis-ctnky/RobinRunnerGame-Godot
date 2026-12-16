@@ -33,6 +33,7 @@ func _run_all_tests() -> void:
 	_test_object_pool()
 	_test_track_spawner_layout()
 	_test_track_continuous_spawning_and_recycling()
+	_test_world_object_pool_zero_alloc_recycling()
 	_test_track_reset()
 
 
@@ -161,9 +162,55 @@ func _test_track_continuous_spawning_and_recycling() -> void:
 	_assert(spawner.active_chunks.size() <= initial_active_count + 2,
 		"Active chunk count should remain stable and bounded.")
 
+	# Guard: a chunk must never recycle while the player is still standing on it
+	spawner.despawn_distance_behind = 20.0
+	spawner.reset_track()
+	spawner.spawn_initial_track()
+	var first_chunk: TrackChunk = spawner.active_chunks[0]
+	spawner._update_track(first_chunk.global_position.z - 22.0)
+	_assert(spawner.active_chunks[0] == first_chunk and first_chunk.is_active,
+		"Chunk must never despawn while the player is still within its 30m span.")
+
 	player_mock.queue_free()
 	spawner.queue_free()
 	_end_test("Continuous Spawning & Memory Recycling")
+
+
+func _test_world_object_pool_zero_alloc_recycling() -> void:
+	_start_test("WorldObjectPool Zero-Alloc Cross-Chunk Repositioning")
+
+	var spawner: TrackSpawner = TrackSpawnerScript.new()
+	add_child(spawner)
+
+	var pool = spawner.world_object_pool
+	_assert(pool != null, "TrackSpawner must own a shared WorldObjectPool.")
+
+	# Advance through an initial warm-up span (150m) so elastic high-water marks settle
+	for step in range(1, 6):
+		spawner._update_track(-float(step) * 30.0)
+
+	var steady_allocs: int = pool.total_allocations
+	var recycles_before: int = pool.total_recycles
+
+	# Advance another 450m (15 chunk recycles across mixed straight/forest/rocky variants)
+	for step in range(6, 21):
+		spawner._update_track(-float(step) * 30.0)
+
+	var recycles_gained: int = pool.total_recycles - recycles_before
+	var extra_allocs: int = pool.total_allocations - steady_allocs
+	_assert(recycles_gained > 100,
+		"15 recycled chunks should reuse over 100 RAM-resident objects (got %d)." % recycles_gained)
+	_assert(extra_allocs <= 40,
+		"Post-warmup allocations should stay minimal as objects are repositioned in RAM (got +%d)." % extra_allocs)
+
+	# Reset track and verify all pooled objects return cleanly to standby without being freed
+	spawner.reset_track()
+	var standby: Node = pool.get_node_or_null("StandbyRoot")
+	_assert(standby != null and standby.get_child_count() == pool.total_allocations,
+		"After reset_track(), every allocated pooled object must sit parked in StandbyRoot.")
+
+	spawner.queue_free()
+	_end_test("WorldObjectPool Zero-Alloc Cross-Chunk Repositioning")
 
 
 func _test_track_reset() -> void:

@@ -3,6 +3,7 @@ extends Node
 ## Drives a continuous 24-hour stylized sky, sun/moon lighting, and fog cycle.
 ## Randomizes the starting hour on every new run for varied atmosphere.
 
+const GameConfig = preload("res://scripts/common/game_config.gd")
 const SKY_SHADER: Shader = preload("res://shaders/stylized_sky.gdshader")
 
 @export var environment_path: NodePath = NodePath("../WorldEnvironment")
@@ -131,7 +132,7 @@ func _setup_sky_material() -> void:
 		env.sky = Sky.new()
 	_sky_mat = ShaderMaterial.new()
 	_sky_mat.shader = SKY_SHADER
-	_sky_mat.set_shader_parameter("low_quality", OS.has_feature("web"))
+	_sky_mat.set_shader_parameter("low_quality", OS.has_feature("web") or GameConfig.is_native_mobile())
 	env.sky.sky_material = _sky_mat
 
 

@@ -1,6 +1,8 @@
 extends Node
 ## Manages persistent audio volumes, language localization (EN/TR/DE), and multi-key InputMap bindings.
 
+const GameConfig = preload("res://scripts/common/game_config.gd")
+
 signal settings_changed
 signal language_changed(lang_code: String)
 signal controls_changed
@@ -399,7 +401,7 @@ func _apply_audio() -> void:
 
 
 func _apply_display() -> void:
-	if OS.has_feature("web") or DisplayServer.get_name() == "headless":
+	if OS.has_feature("web") or GameConfig.is_mobile_platform() or DisplayServer.get_name() == "headless":
 		return
 	var win: Window = get_window()
 	if win == null:
@@ -426,6 +428,8 @@ func _apply_display() -> void:
 
 
 func _apply_windowed_size() -> void:
+	if GameConfig.is_mobile_platform():
+		return
 	var win: Window = get_window()
 	if win == null or win.is_embedded() or fullscreen:
 		return

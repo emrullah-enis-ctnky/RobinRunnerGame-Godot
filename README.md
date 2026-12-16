@@ -177,6 +177,7 @@ godot --headless res://tests/unit/test_ui_hud.tscn
 godot --headless res://tests/unit/test_world_atmosphere.tscn
 godot --headless res://tests/unit/test_audio_manager.tscn
 godot --headless res://tests/unit/test_vfx_particles.tscn
+godot --headless res://tests/unit/test_mobile_controls.tscn
 ```
 
 ---

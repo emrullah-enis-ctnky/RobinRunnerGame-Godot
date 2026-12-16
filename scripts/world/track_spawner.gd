@@ -3,8 +3,12 @@ extends Node3D
 ## Manages procedural track chunk generation and recycling in RobinRunner.
 ## Continuously maintains a connected path ahead of the player using ObjectPools.
 
+const GameConfig = preload("res://scripts/common/game_config.gd")
 const ObjectPool = preload("res://scripts/common/object_pool.gd")
 const TrackChunk = preload("res://scripts/world/track_chunk.gd")
+const WorldPool = preload("res://scripts/world/world_object_pool.gd")
+const BiomeDecorator = preload("res://scripts/world/chunk_biome_decorator.gd")
+const COIN_SCENE: PackedScene = preload("res://scenes/collectibles/coin.tscn")
 
 @export var chunk_scenes: Array[PackedScene] = []
 @export var target_player: Node3D
@@ -15,6 +19,7 @@ const TrackChunk = preload("res://scripts/world/track_chunk.gd")
 # Pools mapped by chunk scene resource path
 var _chunk_pools: Dictionary = {}
 var _chunk_by_pool: Dictionary = {} # Maps TrackChunk instance to its ObjectPool
+var world_object_pool: WorldPool
 var active_chunks: Array[TrackChunk] = []
 var next_spawn_z: float = GameConfig.TRACK_START_OFFSET_Z
 
@@ -23,11 +28,16 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
-	_load_default_chunk_scenes()
-	_initialize_pools()
-	spawn_initial_track()
+	if OS.has_feature("web") or GameConfig.is_native_mobile():
+		initial_chunk_count = mini(initial_chunk_count, 4)
+	# Connect before prewarming hazards so reset_track() parks pooled hazards first on restart
 	if has_node("/root/EventBus"):
 		get_node("/root/EventBus").game_restarted.connect(spawn_initial_track)
+	_ensure_world_object_pool()
+	_load_default_chunk_scenes()
+	_initialize_pools()
+	_prewarm_world_objects()
+	spawn_initial_track()
 
 
 func _physics_process(_delta: float) -> void:
@@ -97,12 +107,13 @@ func _update_track(player_z: float) -> void:
 	while (player_z - next_spawn_z) < required_lead:
 		_spawn_next_chunk()
 
-	# Recycle chunks that have fallen behind the despawn threshold
+	# Recycle chunks only after their entire length (chunk_length) has cleared behind the player & camera
+	var safe_despawn_distance: float = maxf(despawn_distance_behind, chunk_length + 8.0)
 	while not active_chunks.is_empty():
 		var oldest_chunk: TrackChunk = active_chunks[0]
 		# Player moves towards negative Z, so oldest_chunk.z - player_z is positive distance behind
 		var distance_behind: float = oldest_chunk.global_position.z - player_z
-		if distance_behind > despawn_distance_behind:
+		if distance_behind > safe_despawn_distance:
 			active_chunks.remove_at(0)
 			_recycle_chunk_instance(oldest_chunk)
 		else:
@@ -126,6 +137,68 @@ func _initialize_pools() -> void:
 			# Prewarm each chunk variant with 3 instances
 			var pool: ObjectPool = ObjectPool.new(scene, self, 3, 20)
 			_chunk_pools[scene] = pool
+
+
+## Creates the shared RAM-resident pool for all hazards, coins, and biome props across chunks.
+func _ensure_world_object_pool() -> void:
+	if world_object_pool != null and is_instance_valid(world_object_pool):
+		return
+	var existing: Node = get_node_or_null(WorldPool.POOL_NODE_NAME)
+	if existing is WorldPool:
+		world_object_pool = existing as WorldPool
+		return
+	world_object_pool = WorldPool.new() as WorldPool
+	world_object_pool.name = WorldPool.POOL_NODE_NAME
+	add_child(world_object_pool)
+
+
+## Pre-allocates a calculated baseline of hazards, coins, and biome props based on active chunk count.
+func _prewarm_world_objects() -> void:
+	if world_object_pool == null:
+		return
+
+	var active_window: int = maxi(2, initial_chunk_count)
+	var is_compact: bool = OS.has_feature("web") or GameConfig.is_native_mobile()
+
+	# Inspect every chunk palette to count how many chunk variants share each hazard scene
+	var hazard_sharing: Dictionary = {}
+	for pool_obj in _chunk_pools.values():
+		var pool: ObjectPool = pool_obj as ObjectPool
+		if pool == null or pool.available_pool.is_empty():
+			continue
+		var sample_chunk: Node = pool.available_pool[0]
+		var gen: Node = sample_chunk.get_node_or_null("ChunkHazards")
+		if gen != null and "hazard_scenes" in gen:
+			for h_scene in gen.hazard_scenes:
+				if h_scene is PackedScene:
+					hazard_sharing[h_scene] = int(hazard_sharing.get(h_scene, 0)) + 1
+
+	for h_scene in hazard_sharing.keys():
+		var shared_count: int = int(hazard_sharing[h_scene])
+		var hazard_budget: int = maxi(4, active_window * 2) if shared_count > 1 else maxi(3, active_window)
+		world_object_pool.prewarm(h_scene as PackedScene, hazard_budget, false)
+
+	# Prewarm star coins (max ~8 per chunk across active window)
+	world_object_pool.prewarm(COIN_SCENE, active_window * 7, false)
+
+	# Prewarm shared biome GLB scenery across all chunk variants
+	var biome_budgets: Array[Array] = [
+		[BiomeDecorator.TREE_HIGH_SCENE, 18 if is_compact else 36],
+		[BiomeDecorator.TREE_SCENE, 14 if is_compact else 26],
+		[BiomeDecorator.PLANT_SCENE, 14 if is_compact else 24],
+		[BiomeDecorator.PATCH_GRASS_SCENE, 10 if is_compact else 16],
+		[BiomeDecorator.ROCK_HIGH_SCENE, 12 if is_compact else 24],
+		[BiomeDecorator.ROCK_RAMP_SCENE, 6 if is_compact else 10],
+		[BiomeDecorator.ROCK_LOW_SCENE, 8 if is_compact else 14],
+		[BiomeDecorator.STONES_SCENE, 6 if is_compact else 10],
+		[BiomeDecorator.TENT_SCENE, 4],
+		[BiomeDecorator.BUILDING_STRUCT_SCENE, 2],
+		[BiomeDecorator.BUILDING_ROOF_SCENE, 2],
+		[BiomeDecorator.FLAG_SCENE, 8],
+		[BiomeDecorator.FENCE_SCENE, 8],
+	]
+	for entry in biome_budgets:
+		world_object_pool.prewarm(entry[0] as PackedScene, int(entry[1]), is_compact)
 
 
 func _load_default_chunk_scenes() -> void:

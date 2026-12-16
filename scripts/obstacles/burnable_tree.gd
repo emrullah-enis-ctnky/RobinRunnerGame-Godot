@@ -14,6 +14,7 @@ var _original_layer: int = 0
 
 ## Captures the hazard layer and restores the tree whenever a new run starts.
 func _ready() -> void:
+	super()
 	_original_layer = collision_layer
 	if has_node("/root/EventBus"):
 		var bus: Node = get_node("/root/EventBus")
@@ -58,7 +59,31 @@ func destroy() -> void:
 
 ## Re-enables the tree so recycled chunks can present it again.
 func restore() -> void:
+	if _in_pool:
+		return
 	is_destroyed = false
 	_clear_stuck_arrows()
-	set_deferred("collision_layer", _original_layer)
+	call_deferred("_apply_restored_layer")
+	show()
+
+
+## Applies the standing collision layer only if the tree was not parked back into the pool.
+func _apply_restored_layer() -> void:
+	if _in_pool:
+		return
+	collision_layer = _original_layer if _original_layer > 0 else GameConfig.LAYER_OBSTACLE
+
+
+## Parks the tree cleanly in standby RAM without freeing it.
+func deactivate_to_pool() -> void:
+	is_destroyed = false
+	super()
+
+
+## Immediately restores a pooled tree to full standing collision and visibility.
+func activate_from_pool() -> void:
+	_in_pool = false
+	is_destroyed = false
+	_clear_stuck_arrows()
+	collision_layer = _original_layer if _original_layer > 0 else GameConfig.LAYER_OBSTACLE
 	show()

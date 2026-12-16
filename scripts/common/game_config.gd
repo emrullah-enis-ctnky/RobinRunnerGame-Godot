@@ -80,6 +80,15 @@ const COMBO_MULTIPLIER_STEP: float = 0.10
 const COMBO_MAX_MULTIPLIER: float = 2.0
 const STUMBLE_SCORE_PENALTY_FACTOR: float = 0.80
 
+# Mobile Touch & Gesture Constants (calibrated to 480x854 mobile portrait baseline)
+const TOUCH_SWIPE_MIN_DISTANCE: float = 36.0
+const TOUCH_DOUBLE_TAP_MAX_DELAY: float = 0.32
+const TOUCH_DOUBLE_TAP_MAX_DISTANCE: float = 72.0
+const TOUCH_TAP_MAX_DURATION: float = 0.24
+
+# Editor-only preview toggle (always false in exported Desktop/Web builds and headless runs)
+static var _editor_mobile_preview: bool = false
+
 
 ## Returns the 3D X coordinate for a specific lane index.
 static func get_lane_x(lane_index: int) -> float:
@@ -89,3 +98,47 @@ static func get_lane_x(lane_index: int) -> float:
 ## Clamps lane index to stay within valid lane bounds (-1 to 1).
 static func clamp_lane(lane_index: int) -> int:
 	return clampi(lane_index, LANE_LEFT, LANE_RIGHT)
+
+
+## Enables or disables editor-only mobile preview (ignored outside the Godot editor or headless runs).
+static func set_editor_mobile_preview(enabled: bool) -> void:
+	if not enabled:
+		_editor_mobile_preview = false
+		return
+	if OS.has_feature("editor") and not OS.has_feature("web") and DisplayServer.get_name() != "headless":
+		_editor_mobile_preview = true
+
+
+## Returns true only while previewing mobile mode inside the Godot editor.
+static func is_mobile_preview_active() -> bool:
+	return _editor_mobile_preview and OS.has_feature("editor") and not OS.has_feature("web")
+
+
+## Returns true strictly on native Android/iOS hardware (never Desktop, Web, or Editor Preview).
+static func is_native_mobile() -> bool:
+	if OS.has_feature("web"):
+		return false
+	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile")
+
+
+## Returns true on native mobile platforms (Android/iOS) or during editor-only mobile preview.
+static func is_mobile_platform() -> bool:
+	if is_mobile_preview_active():
+		return true
+	return is_native_mobile()
+
+
+## Returns the top display cutout/status-bar safe inset in canvas units on mobile (0 on Desktop/Web).
+static func get_mobile_safe_top_inset(viewport: Viewport) -> float:
+	if not is_mobile_platform() or viewport == null:
+		return 0.0
+	var window_size: Vector2i = DisplayServer.window_get_size()
+	if window_size.y <= 0:
+		return 0.0
+	var safe_area: Rect2i = DisplayServer.get_display_safe_area()
+	if safe_area.position.y <= 0:
+		return 0.0
+	var vp_height: float = viewport.get_visible_rect().size.y
+	if vp_height <= 0.0:
+		return 0.0
+	return float(safe_area.position.y) * (vp_height / float(window_size.y))

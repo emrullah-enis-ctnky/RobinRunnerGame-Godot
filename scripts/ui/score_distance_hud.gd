@@ -2,12 +2,18 @@ class_name ScoreDistanceHUD
 extends CanvasLayer
 ## Displays live score, distance, percentage bonus/penalty (%10, -%20), and floating score popups.
 
+const GameConfig = preload("res://scripts/common/game_config.gd")
 const ThemeRef = preload("res://scripts/ui/notebook_ui_theme.gd")
 
 const BONUS_COLOR: Color = Color(0.42, 0.94, 0.28)
 const PENALTY_COLOR: Color = Color(1.0, 0.34, 0.32)
 const COIN_POPUP_COLOR: Color = Color(1.0, 0.90, 0.30)
 const TARGET_POPUP_COLOR: Color = Color(1.0, 0.66, 0.14)
+const PANEL_BASE_TOP: float = 16.0
+const PANEL_HEIGHT: float = 60.0
+const POPUP_BASE_TOP: float = 78.0
+const MOBILE_TOP_MARGIN: float = 14.0
+const MOBILE_PANEL_HALF_WIDTH: float = 102.0
 
 @onready var _root: Control = $Root
 @onready var _panel: Control = $Root/Panel
@@ -42,7 +48,26 @@ func _ready() -> void:
 		bus.game_resumed.connect(_refresh_visibility)
 		bus.game_over.connect(func(_s: int, _d: float) -> void: _refresh_visibility())
 
+	if GameConfig.is_mobile_platform():
+		_apply_mobile_safe_area()
+		if get_viewport() != null:
+			get_viewport().size_changed.connect(_apply_mobile_safe_area)
+
 	_on_run_reset()
+
+
+## Sizes and offsets the top-center HUD cleanly for 480px portrait width and display cutouts (unused on Desktop/Web).
+func _apply_mobile_safe_area() -> void:
+	var safe_top: float = GameConfig.get_mobile_safe_top_inset(get_viewport())
+	if _panel != null:
+		_panel.offset_left = -MOBILE_PANEL_HALF_WIDTH
+		_panel.offset_right = MOBILE_PANEL_HALF_WIDTH
+		_panel.offset_top = MOBILE_TOP_MARGIN + safe_top
+		_panel.offset_bottom = MOBILE_TOP_MARGIN + safe_top + PANEL_HEIGHT
+		_panel.queue_redraw()
+	if _popup_anchor != null:
+		_popup_anchor.offset_top = MOBILE_TOP_MARGIN + PANEL_HEIGHT + 2.0 + safe_top
+		_popup_anchor.offset_bottom = MOBILE_TOP_MARGIN + PANEL_HEIGHT + 2.0 + safe_top
 
 
 ## Updates the score display.

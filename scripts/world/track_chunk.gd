@@ -4,6 +4,7 @@ extends Node3D
 ## Manages standardized entry/exit snap points, collision ground, and lane markers.
 
 signal activated
+signal deactivated
 
 @export var chunk_length: float = GameConfig.CHUNK_LENGTH
 
@@ -48,6 +49,7 @@ func activate(spawn_position: Vector3) -> void:
 ## Called when the chunk passes behind the player and is returned to the pool.
 func deactivate() -> void:
 	is_active = false
+	deactivated.emit()
 	hide()
 	set_process(false)
 	set_physics_process(false)

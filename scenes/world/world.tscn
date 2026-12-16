@@ -1,18 +1,20 @@
-[gd_scene load_steps=17 format=3 uid="uid://bworldmain"]
+[gd_scene format=3 uid="uid://bworldmain"]
 
-[ext_resource type="Script" path="res://scenes/world/world.gd" id="1_world"]
+[ext_resource type="Script" uid="uid://djc1jnrgh5alu" path="res://scenes/world/world.gd" id="1_world"]
 [ext_resource type="PackedScene" uid="uid://c7m8x4w6laq1r" path="res://scenes/player/player.tscn" id="2_player"]
-[ext_resource type="PackedScene" uid="uid://dp7m2x9k4q1w8" path="res://scenes/camera/runner_camera.tscn" id="3_camera"]
-[ext_resource type="Script" path="res://scripts/world/track_spawner.gd" id="4_spawner"]
-[ext_resource type="PackedScene" uid="uid://c8n4v2x6bq7zp" path="res://scenes/ui/damage_overlay.tscn" id="5_overlay"]
-[ext_resource type="Script" path="res://scripts/combat/arrow_pool.gd" id="6_arrowpool"]
-[ext_resource type="PackedScene" path="res://scenes/ui/arrow_counter_hud.tscn" id="7_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/coin_counter_hud.tscn" id="8_coin_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/score_distance_hud.tscn" id="9_score_hud"]
-[ext_resource type="PackedScene" path="res://scenes/ui/ui_manager.tscn" id="10_ui_manager"]
-[ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="11_daynight"]
-[ext_resource type="Script" path="res://scripts/world/world_scenery.gd" id="12_scenery"]
-[ext_resource type="Script" path="res://scripts/world/curved_world_controller.gd" id="13_curved"]
+[ext_resource type="PackedScene" uid="uid://dp7m2yak4q1w8" path="res://scenes/camera/runner_camera.tscn" id="3_camera"]
+[ext_resource type="Script" uid="uid://dkmhwtmim5daw" path="res://scripts/world/track_spawner.gd" id="4_spawner"]
+[ext_resource type="PackedScene" uid="uid://c8n4v2x6bq70p" path="res://scenes/ui/damage_overlay.tscn" id="5_overlay"]
+[ext_resource type="Script" uid="uid://dwua6fxb2fi45" path="res://scripts/combat/arrow_pool.gd" id="6_arrowpool"]
+[ext_resource type="PackedScene" uid="uid://dc7cj5xr31bb0" path="res://scenes/ui/arrow_counter_hud.tscn" id="7_hud"]
+[ext_resource type="PackedScene" uid="uid://b34mjwovslpr0" path="res://scenes/ui/coin_counter_hud.tscn" id="8_coin_hud"]
+[ext_resource type="PackedScene" uid="uid://cgmllvtgeif16" path="res://scenes/ui/score_distance_hud.tscn" id="9_score_hud"]
+[ext_resource type="PackedScene" uid="uid://cuimanager01" path="res://scenes/ui/ui_manager.tscn" id="10_ui_manager"]
+[ext_resource type="Script" uid="uid://c02nvb0c4ctov" path="res://scripts/world/day_night_cycle.gd" id="11_daynight"]
+[ext_resource type="Script" uid="uid://bi2fhgivjj70r" path="res://scripts/world/world_scenery.gd" id="12_scenery"]
+[ext_resource type="Script" uid="uid://bf5sr5f0yyxut" path="res://scripts/world/curved_world_controller.gd" id="13_curved"]
+[ext_resource type="Script" uid="uid://bittkx8twxsqm" path="res://scripts/input/mobile_touch_input.gd" id="14_mobile_input"]
+[ext_resource type="PackedScene" uid="uid://br3bcsfrifo3p" path="res://scenes/ui/mobile_pause_hud.tscn" id="15_mobile_pause_hud"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_world"]
 sky_top_color = Color(0.25, 0.52, 0.88, 1)
@@ -31,51 +33,54 @@ ambient_light_color = Color(0.5, 0.6, 0.72, 1)
 ambient_light_energy = 0.35
 tonemap_mode = 2
 
-[node name="World" type="Node3D"]
+[node name="World" type="Node3D" unique_id=513322719]
 script = ExtResource("1_world")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1657597709]
 environment = SubResource("Environment_world")
 
-[node name="SunLight" type="DirectionalLight3D" parent="."]
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=282214835]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 15, 0)
 light_color = Color(1, 0.96, 0.88, 1)
-light_energy = 1.0
 shadow_enabled = true
 shadow_opacity = 0.7
 shadow_blur = 1.2
 directional_shadow_max_distance = 60.0
 
-[node name="Player" parent="." groups=["player"] instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+[node name="Player" parent="." unique_id=1721911374 groups=["player"] instance=ExtResource("2_player")]
 
-[node name="RunnerCamera" parent="." instance=ExtResource("3_camera")]
+[node name="RunnerCamera" parent="." unique_id=1699039742 instance=ExtResource("3_camera")]
 transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 2.3, 3.8)
 target_path = NodePath("../Player")
 follow_offset = Vector3(0, 2.3, 3.8)
 base_fov = 62.0
 
-[node name="TrackSpawner" type="Node3D" parent="."]
+[node name="TrackSpawner" type="Node3D" parent="." unique_id=2005889754]
 script = ExtResource("4_spawner")
 
-[node name="DayNightCycle" type="Node" parent="."]
+[node name="DayNightCycle" type="Node" parent="." unique_id=995661033]
 script = ExtResource("11_daynight")
 
-[node name="WorldScenery" type="Node3D" parent="."]
+[node name="WorldScenery" type="Node3D" parent="." unique_id=1138845119]
 script = ExtResource("12_scenery")
 
-[node name="CurvedWorldController" type="Node" parent="."]
+[node name="CurvedWorldController" type="Node" parent="." unique_id=1579919026]
 script = ExtResource("13_curved")
 
-[node name="ArrowPool" type="Node3D" parent="."]
+[node name="ArrowPool" type="Node3D" parent="." unique_id=1082784019]
 script = ExtResource("6_arrowpool")
 
-[node name="DamageOverlay" parent="." instance=ExtResource("5_overlay")]
+[node name="DamageOverlay" parent="." unique_id=2143332682 instance=ExtResource("5_overlay")]
 
-[node name="ArrowCounterHUD" parent="." instance=ExtResource("7_hud")]
+[node name="ArrowCounterHUD" parent="." unique_id=364551448 instance=ExtResource("7_hud")]
 
-[node name="CoinCounterHUD" parent="." instance=ExtResource("8_coin_hud")]
+[node name="CoinCounterHUD" parent="." unique_id=72546626 instance=ExtResource("8_coin_hud")]
 
-[node name="ScoreDistanceHUD" parent="." instance=ExtResource("9_score_hud")]
+[node name="ScoreDistanceHUD" parent="." unique_id=1464262409 instance=ExtResource("9_score_hud")]
 
-[node name="UIManager" parent="." instance=ExtResource("10_ui_manager")]
+[node name="UIManager" parent="." unique_id=816550084 instance=ExtResource("10_ui_manager")]
+
+[node name="MobileTouchInput" type="Node" parent="." unique_id=1016390717]
+script = ExtResource("14_mobile_input")
+
+[node name="MobilePauseHUD" parent="." unique_id=523295940 instance=ExtResource("15_mobile_pause_hud")]

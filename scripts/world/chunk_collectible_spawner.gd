@@ -3,7 +3,7 @@ extends Node3D
 ## Populates coin lines and jump arcs on a track chunk without overlapping tall hazards.
 
 const GameConfig = preload("res://scripts/common/game_config.gd")
-const CurvedWorld = preload("res://scripts/world/curved_world_controller.gd")
+const WorldPool = preload("res://scripts/world/world_object_pool.gd")
 const COIN_SCENE: PackedScene = preload("res://scenes/collectibles/coin.tscn")
 
 const COIN_SPACING_Z: float = 1.65
@@ -20,10 +20,11 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _chunk: TrackChunk
 var _pickups_node: Node3D
 var _lane_objects: Node3D
+var _pool: WorldPool
 var _generated: Array[Node3D] = []
 
 
-## Finds the owning chunk and schedules coin generation whenever the chunk activates.
+## Finds the owning chunk and schedules pooled coin generation on activation/deactivation.
 func _ready() -> void:
 	_rng.randomize()
 	_chunk = _find_chunk()
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_pickups_node = _chunk.get_node_or_null("Pickups")
 	_lane_objects = _chunk.get_node_or_null("LaneObjects")
 	_chunk.activated.connect(_on_chunk_activated)
+	_chunk.deactivated.connect(_release_active)
 
 
 ## Defers generation so ChunkHazardGenerator finishes placing hazards on the same frame first.
@@ -40,11 +42,12 @@ func _on_chunk_activated() -> void:
 	call_deferred("generate_now")
 
 
-## Clears previously spawned coins and builds a fresh coin pattern for the active chunk.
+## Returns previous coins to RAM and repositions a fresh coin pattern for the active chunk.
 func generate_now() -> void:
-	_clear()
-	if _pickups_node == null:
+	_release_active()
+	if _pickups_node == null or _chunk == null or not _chunk.is_active:
 		return
+	_ensure_pool()
 
 	var hazards: Array[Node3D] = _collect_hazards()
 	var rows: Array[float] = ROW_CANDIDATES.duplicate()
@@ -85,25 +88,27 @@ func _try_place_group_at(row_z: float, hazards: Array[Node3D]) -> bool:
 	return false
 
 
-## Spawns a straight ground line of coins along -Z in the chosen lane.
+## Acquires and positions a straight ground line of pooled coins along -Z in the chosen lane.
 func _spawn_line(lane_x: float, start_z: float, count: int) -> void:
+	if _pool == null:
+		return
 	for i in range(count):
-		var coin: Node3D = COIN_SCENE.instantiate() as Node3D
-		coin.position = Vector3(lane_x, GameConfig.COIN_HOVER_HEIGHT, start_z - float(i) * COIN_SPACING_Z)
-		_pickups_node.add_child(coin)
-		CurvedWorld.apply_to_tree(coin)
-		_generated.append(coin)
+		var pos := Vector3(lane_x, GameConfig.COIN_HOVER_HEIGHT, start_z - float(i) * COIN_SPACING_Z)
+		var coin: Node3D = _pool.acquire_instance(COIN_SCENE, _pickups_node, Transform3D(Basis.IDENTITY, pos), false)
+		if coin != null:
+			_generated.append(coin)
 
 
-## Spawns a 3-coin jump arc centered over a low obstacle.
+## Acquires and positions a 3-coin jump arc centered over a low obstacle.
 func _spawn_arc(lane_x: float, center_z: float) -> void:
+	if _pool == null:
+		return
 	var offsets_z: Array[float] = [COIN_SPACING_Z, 0.0, -COIN_SPACING_Z]
 	for i in range(3):
-		var coin: Node3D = COIN_SCENE.instantiate() as Node3D
-		coin.position = Vector3(lane_x, JUMP_ARC_HEIGHTS[i], center_z + offsets_z[i])
-		_pickups_node.add_child(coin)
-		CurvedWorld.apply_to_tree(coin)
-		_generated.append(coin)
+		var pos := Vector3(lane_x, JUMP_ARC_HEIGHTS[i], center_z + offsets_z[i])
+		var coin: Node3D = _pool.acquire_instance(COIN_SCENE, _pickups_node, Transform3D(Basis.IDENTITY, pos), false)
+		if coin != null:
+			_generated.append(coin)
 
 
 ## Returns a low, jumpable hazard near (lane_x, center_z) if none of the taller lethal ones block it.
@@ -146,12 +151,25 @@ func _collect_hazards() -> Array[Node3D]:
 	return result
 
 
-## Frees all previously generated coins on this chunk.
-func _clear() -> void:
-	for coin in _generated:
-		if is_instance_valid(coin):
-			coin.queue_free()
-	_generated.clear()
+## Returns all active coins on this chunk back to standby RAM without freeing them.
+func _release_active() -> void:
+	if _generated.is_empty():
+		return
+	_ensure_pool()
+	if _pool != null:
+		_pool.release_all(_generated)
+	else:
+		for coin in _generated:
+			if is_instance_valid(coin):
+				coin.queue_free()
+		_generated.clear()
+
+
+## Resolves the shared WorldObjectPool lazily once the chunk is inside the scene tree.
+func _ensure_pool() -> void:
+	if _pool != null and is_instance_valid(_pool):
+		return
+	_pool = WorldPool.resolve_for(_chunk if _chunk != null else self)
 
 
 ## Walks up the tree to locate the owning TrackChunk.

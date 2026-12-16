@@ -14,6 +14,14 @@ const STICK_MAX_SPREAD: float = 0.75
 const STICK_EDGE_MARGIN: float = 0.05
 
 var _stuck_arrows: Array[Node3D] = []
+var _in_pool: bool = false
+var _original_collision_layer: int = -1
+
+
+## Caches the initial collision layer so pooled obstacles restore cleanly.
+func _ready() -> void:
+	if _original_collision_layer < 0:
+		_original_collision_layer = collision_layer
 
 
 ## Plain obstacles do not react to arrows; shootable subclasses override this.
@@ -100,3 +108,22 @@ func get_hazard_type() -> String:
 ## Returns true when a single contact must end the run, bypassing the stumble allowance.
 func is_lethal_hazard() -> bool:
 	return is_lethal
+
+
+## Parks the obstacle in standby RAM: clears stuck arrows, disables collision, and hides it.
+func deactivate_to_pool() -> void:
+	if _original_collision_layer < 0:
+		_original_collision_layer = collision_layer
+	_in_pool = true
+	_clear_stuck_arrows()
+	collision_layer = 0
+	hide()
+
+
+## Restores a pooled obstacle to full active collision and clean visual state.
+func activate_from_pool() -> void:
+	_in_pool = false
+	_clear_stuck_arrows()
+	if _original_collision_layer >= 0:
+		collision_layer = _original_collision_layer
+	show()

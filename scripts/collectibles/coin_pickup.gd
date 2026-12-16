@@ -13,6 +13,7 @@ const COLLECT_MIN_SCALE: float = 0.01
 
 var _base_position: Vector3 = Vector3.ZERO
 var _collected: bool = false
+var _in_pool: bool = false
 var _time: float = 0.0
 var _phase: float = 0.0
 var _collect_tween: Tween
@@ -77,6 +78,8 @@ func _collect() -> void:
 
 ## Resets the coin so a restarted run or recycled chunk can present it again.
 func restore() -> void:
+	if _in_pool:
+		return
 	if _collect_tween != null and _collect_tween.is_running():
 		_collect_tween.kill()
 	_collected = false
@@ -85,7 +88,37 @@ func restore() -> void:
 	if _mesh != null:
 		_mesh.position.y = 0.0
 	set_deferred("monitoring", true)
+	set_process(true)
 	show()
+
+
+## Repositions and activates a pooled coin at a new chunk-local spawn position.
+func activate_at(spawn_pos: Vector3) -> void:
+	_in_pool = false
+	_base_position = spawn_pos
+	_phase = spawn_pos.z * 0.45
+	_time = 0.0
+	if _collect_tween != null and _collect_tween.is_running():
+		_collect_tween.kill()
+	_collected = false
+	position = spawn_pos
+	scale = Vector3.ONE
+	if _mesh != null:
+		_mesh.position.y = 0.0
+	monitoring = true
+	set_process(true)
+	show()
+
+
+## Parks the coin in standby RAM with zero per-frame processing or physics overlap checks.
+func deactivate_for_pool() -> void:
+	_in_pool = true
+	if _collect_tween != null and _collect_tween.is_running():
+		_collect_tween.kill()
+	_collected = true
+	monitoring = false
+	set_process(false)
+	hide()
 
 
 ## Alias used by TrackChunk._restore_descendants when recycling chunks.
