@@ -46,7 +46,7 @@ func build(root: Control, owner: Node) -> void:
 	_owner_node = owner
 
 	var is_mobile: bool = GameConfig.is_mobile_platform()
-	var settings_height: float = 384.0 if is_mobile else 440.0
+	var settings_height: float = 390.0 if is_mobile else 440.0
 	settings_card = _make_card("SettingsPanel", _t("title_settings"), Vector2(360.0, settings_height))
 	settings_card.close_requested.connect(_on_close_settings)
 	root.add_child(settings_card)
@@ -124,6 +124,8 @@ func show_language() -> void:
 
 
 func show_controls() -> void:
+	if GameConfig.is_mobile_platform():
+		return
 	hide_all()
 	_rebuild_controls_rows()
 	controls_card.visible = true
@@ -284,6 +286,7 @@ func _populate_settings(card: Control) -> void:
 
 	_controls_btn = _make_button("ControlsButton", _t("btn_controls"), false, 19)
 	_controls_btn.pressed.connect(show_controls)
+	_controls_btn.visible = not GameConfig.is_mobile_platform()
 	vbox.add_child(_controls_btn)
 
 	_language_btn = _make_button("LanguageButton", _t("btn_language"), false, 19)
