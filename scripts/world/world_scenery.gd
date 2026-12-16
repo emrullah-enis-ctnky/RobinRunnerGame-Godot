@@ -3,6 +3,7 @@ extends Node3D
 ## Maintains the distant low-poly mountain ring and broad valley floor anchored to the horizon.
 ## Per-chunk flanking biomes are handled directly by ChunkBiomeDecorator so scenery matches each chunk.
 
+const GameConfig = preload("res://scripts/common/game_config.gd")
 const CurvedWorld = preload("res://scripts/world/curved_world_controller.gd")
 
 @export var player_path: NodePath = NodePath("../Player")
@@ -51,10 +52,10 @@ func _build_horizon_backdrop() -> void:
 	floor_mat.roughness = 0.95
 	floor_mesh.material = floor_mat
 
-	var is_web: bool = OS.has_feature("web")
+	var disable_shadows: bool = OS.has_feature("web") or GameConfig.is_native_mobile()
 	var floor_inst := MeshInstance3D.new()
 	floor_inst.mesh = floor_mesh
-	if is_web:
+	if disable_shadows:
 		floor_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	floor_inst.position = Vector3(0.0, -3.2, -85.0)
 	_horizon_root.add_child(floor_inst)
@@ -88,7 +89,7 @@ func _build_horizon_backdrop() -> void:
 
 		var mi := MeshInstance3D.new()
 		mi.mesh = cone
-		if is_web:
+		if disable_shadows:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = Vector3(p[0], -3.3 + p[3] * 0.5, p[1])
 		mi.rotation.y = _rng.randf_range(0.0, TAU)

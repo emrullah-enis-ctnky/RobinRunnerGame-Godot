@@ -8,6 +8,8 @@ const ENTRY_WIDTH: float = 120.0
 const ROW_HEIGHT: float = 48.0
 const ROW_GAP: float = 6.0
 const ENTRIES_BASE_TOP: float = 16.0
+const MOBILE_TOP_MARGIN: float = 14.0
+const MOBILE_RIGHT_MARGIN: float = 10.0
 const MOBILE_PAUSE_CLEARANCE: float = 66.0
 const ICON_COLOR_NORMAL: Color = Color(0.82, 0.62, 0.34)
 const ICON_COLOR_FLAME: Color = Color(1.0, 0.5, 0.12)
@@ -51,7 +53,9 @@ func _ready() -> void:
 func _apply_mobile_safe_area() -> void:
 	if _entries_root == null:
 		return
-	var top_y: float = ENTRIES_BASE_TOP + MOBILE_PAUSE_CLEARANCE + GameConfig.get_mobile_safe_top_inset(get_viewport())
+	var top_y: float = MOBILE_TOP_MARGIN + MOBILE_PAUSE_CLEARANCE + GameConfig.get_mobile_safe_top_inset(get_viewport())
+	_entries_root.offset_left = -(MOBILE_RIGHT_MARGIN + ENTRY_WIDTH)
+	_entries_root.offset_right = -MOBILE_RIGHT_MARGIN
 	_entries_root.offset_top = top_y
 	_entries_root.offset_bottom = top_y
 

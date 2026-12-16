@@ -1,8 +1,9 @@
 class_name ChunkHazardGenerator
 extends Node3D
-## Rebuilds a chunk's hazards with a fresh, always-passable layout on every reuse.
+## Rebuilds a chunk's hazards with a fresh, always-passable layout on every reuse
+## using the shared RAM-resident WorldObjectPool (zero runtime frees/allocations).
 
-const CurvedWorld = preload("res://scripts/world/curved_world_controller.gd")
+const WorldPool = preload("res://scripts/world/world_object_pool.gd")
 const _NO_LANE: int = 99
 
 @export var hazard_scenes: Array[PackedScene] = []
@@ -14,11 +15,12 @@ const _NO_LANE: int = 99
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _chunk: TrackChunk
 var _lane_objects: Node3D
+var _pool: WorldPool
 var _generated: Array[Node3D] = []
 var _lane_usage: Array[int] = [0, 0, 0]
 
 
-## Finds the owning chunk and regenerates the layout every time it is recycled.
+## Finds the owning chunk and binds activation/deactivation to pool-backed hazard placement.
 func _ready() -> void:
 	_rng.randomize()
 	_chunk = _find_chunk()
@@ -27,6 +29,7 @@ func _ready() -> void:
 
 	_lane_objects = _chunk.get_node_or_null("LaneObjects")
 	_chunk.activated.connect(_generate)
+	_chunk.deactivated.connect(_release_active)
 
 
 ## Returns the pooled track chunk this generator belongs to.
@@ -39,11 +42,12 @@ func _find_chunk() -> TrackChunk:
 	return null
 
 
-## Clears the previous layout and spawns a new fair set of hazard rows.
+## Returns previous hazards to RAM and repositions a fresh fair set of hazard rows.
 func _generate() -> void:
-	_clear()
+	_release_active()
 	if _lane_objects == null or hazard_scenes.is_empty():
 		return
+	_ensure_pool()
 
 	_lane_usage = [0, 0, 0]
 	var rows: Array[float] = _pick_rows()
@@ -119,31 +123,42 @@ func _pick_least_used_lane() -> int:
 	return ties[_rng.randi_range(0, ties.size() - 1)]
 
 
-## Instantiates one distinct hazard per blocked lane in the row.
+## Acquires and repositions one distinct pooled hazard per blocked lane in the row.
 func _spawn_row(blocked_lanes: Array[int], row_z: float) -> void:
 	var palette: Array = hazard_scenes.duplicate()
 	_shuffle(palette)
 
 	for i in range(blocked_lanes.size()):
 		var scene: PackedScene = palette[i % palette.size()]
-		var hazard: Node3D = scene.instantiate() as Node3D
+		var spawn_pos := Vector3(GameConfig.get_lane_x(blocked_lanes[i] - 1), 0.0, row_z)
+		var local_xform := Transform3D(Basis.IDENTITY, spawn_pos)
+		var hazard: Node3D = null
+		if _pool != null:
+			hazard = _pool.acquire_instance(scene, _lane_objects, local_xform, false)
 		if hazard == null:
 			continue
-		hazard.position = Vector3(GameConfig.get_lane_x(blocked_lanes[i] - 1), 0.0, row_z)
-		_lane_objects.add_child(hazard)
-		CurvedWorld.apply_to_tree(hazard)
 		_generated.append(hazard)
 
 
-## Detaches the previous layout immediately so it cannot overlap the new one.
-func _clear() -> void:
-	for hazard in _generated:
-		if not is_instance_valid(hazard):
-			continue
-		if hazard.get_parent() != null:
-			hazard.get_parent().remove_child(hazard)
-		hazard.queue_free()
-	_generated.clear()
+## Returns all active hazards on this chunk to the shared standby pool without freeing them.
+func _release_active() -> void:
+	if _generated.is_empty():
+		return
+	_ensure_pool()
+	if _pool != null:
+		_pool.release_all(_generated)
+	else:
+		for hazard in _generated:
+			if is_instance_valid(hazard):
+				hazard.queue_free()
+		_generated.clear()
+
+
+## Resolves the shared WorldObjectPool lazily once the chunk is inside the scene tree.
+func _ensure_pool() -> void:
+	if _pool != null and is_instance_valid(_pool):
+		return
+	_pool = WorldPool.resolve_for(_chunk if _chunk != null else self)
 
 
 ## Shuffles an array in place with the chunk-local RNG.

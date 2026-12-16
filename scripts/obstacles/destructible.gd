@@ -12,6 +12,7 @@ var is_destroyed: bool = false
 
 ## Restores the target whenever a new run starts.
 func _ready() -> void:
+	super()
 	if has_node("/root/EventBus"):
 		var bus: Node = get_node("/root/EventBus")
 		bus.game_restarted.connect(restore)
@@ -41,10 +42,29 @@ func _apply_destroyed_state() -> void:
 
 ## Re-enables the target so recycled chunks can present it again.
 func restore() -> void:
+	if _in_pool:
+		return
 	is_destroyed = false
 	set_deferred("collision_layer", GameConfig.LAYER_TARGET)
 	show()
 	_reset_visual_state()
+
+
+## Parks the destructible cleanly in standby RAM without freeing it.
+func deactivate_to_pool() -> void:
+	is_destroyed = false
+	_reset_visual_state()
+	super()
+
+
+## Immediately restores collision, visual pose, and hit state when acquired from pool.
+func activate_from_pool() -> void:
+	_in_pool = false
+	is_destroyed = false
+	_clear_stuck_arrows()
+	_reset_visual_state()
+	collision_layer = GameConfig.LAYER_TARGET
+	show()
 
 
 ## Restores any custom destruction presentation; subclasses override as needed.

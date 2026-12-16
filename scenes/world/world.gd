@@ -28,12 +28,19 @@ func _exit_tree() -> void:
 
 ## Applies platform-specific runtime optimizations and resets game state on launch.
 func _ready() -> void:
+	var sun: DirectionalLight3D = get_node_or_null("SunLight") as DirectionalLight3D
 	if OS.has_feature("web"):
-		var sun: DirectionalLight3D = get_node_or_null("SunLight") as DirectionalLight3D
 		if sun != null:
 			sun.shadow_enabled = false
 		if track_spawner != null:
 			track_spawner.initial_chunk_count = 4
+	elif GameConfig.is_native_mobile():
+		# Keep crisp real-time shadows close to the runner while culling distant shadow cost
+		if sun != null:
+			sun.shadow_enabled = true
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+			sun.directional_shadow_max_distance = 24.0
+			sun.directional_shadow_fade_start = 0.72
 	if has_node("/root/GameManager"):
 		var gm: Node = get_node("/root/GameManager")
 		gm.reset_game()
@@ -46,7 +53,7 @@ func _apply_editor_mobile_preview_window() -> void:
 		return
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
-	win.content_scale_size = Vector2i(720, 1280)
+	win.content_scale_size = Vector2i(480, 854)
 	win.content_scale_factor = 1.0
 	if win.is_embedded():
 		return

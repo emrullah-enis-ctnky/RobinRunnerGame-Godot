@@ -3,6 +3,7 @@ extends Node
 ## Drives global shader parameters for a subtle Subway-Surfers-style curved horizon trail.
 ## Also converts StandardMaterial3D surfaces on world/chunk meshes to use the curved shader.
 
+const GameConfig = preload("res://scripts/common/game_config.gd")
 const CURVED_SHADER: Shader = preload("res://shaders/curved_world.gdshader")
 
 @export var player_path: NodePath = NodePath("../Player")
@@ -66,10 +67,15 @@ static func apply_to_tree(root: Node) -> void:
 		apply_to_tree(child)
 
 
+## Returns the frustum cull margin needed for bent meshes (tighter on native mobile to cull sooner).
+static func get_cull_margin() -> float:
+	return 24.0 if GameConfig.is_native_mobile() else 80.0
+
+
 static func _apply_to_mesh_instance(mi: MeshInstance3D) -> void:
 	if mi.mesh == null:
 		return
-	mi.extra_cull_margin = maxf(mi.extra_cull_margin, 80.0)
+	mi.extra_cull_margin = maxf(mi.extra_cull_margin, get_cull_margin())
 	var surf_count: int = mi.mesh.get_surface_count()
 	for s in range(surf_count):
 		var mat: Material = mi.get_active_material(s)

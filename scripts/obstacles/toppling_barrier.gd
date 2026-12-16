@@ -27,7 +27,7 @@ var _barrier_stuck_arrows: Array[Node3D] = []
 ## Captures the upright pose and parks the fall simulation until the barrier is hit.
 func _ready() -> void:
 	super()
-	_base_basis = global_transform.basis
+	_base_basis = transform.basis
 	# The pivot is the model origin at the ladder's bottom centre, so a basis rotation
 	# around it reads as the whole ladder tipping over that point.
 	set_physics_process(false)
@@ -105,7 +105,7 @@ func _reset_visual_state() -> void:
 	_angle = 0.0
 	_angular_speed = 0.0
 	_collision_cleared = false
-	global_transform.basis = _base_basis
+	transform.basis = _base_basis
 	set_physics_process(false)
 
 	for arrow in _barrier_stuck_arrows:

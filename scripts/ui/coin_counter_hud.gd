@@ -11,6 +11,10 @@ const PANEL_BASE_TOP: float = 16.0
 const PANEL_HEIGHT: float = 48.0
 const COMBO_BASE_TOP: float = 72.0
 const COMBO_HEIGHT: float = 36.0
+const MOBILE_LEFT_MARGIN: float = 10.0
+const MOBILE_TOP_MARGIN: float = 14.0
+const MOBILE_PANEL_WIDTH: float = 112.0
+const MOBILE_COMBO_WIDTH: float = 96.0
 
 @onready var _root: Control = $Root
 @onready var _panel: Control = $Root/Panel
@@ -57,15 +61,21 @@ func _ready() -> void:
 	_refresh_visibility()
 
 
-## Offsets the top-left HUD below the mobile display cutout (unused on Desktop/Web).
+## Sizes and offsets the top-left HUD cleanly for 480px portrait width and display cutouts (unused on Desktop/Web).
 func _apply_mobile_safe_area() -> void:
 	var safe_top: float = GameConfig.get_mobile_safe_top_inset(get_viewport())
 	if _panel != null:
-		_panel.offset_top = PANEL_BASE_TOP + safe_top
-		_panel.offset_bottom = PANEL_BASE_TOP + safe_top + PANEL_HEIGHT
+		_panel.offset_left = MOBILE_LEFT_MARGIN
+		_panel.offset_right = MOBILE_LEFT_MARGIN + MOBILE_PANEL_WIDTH
+		_panel.offset_top = MOBILE_TOP_MARGIN + safe_top
+		_panel.offset_bottom = MOBILE_TOP_MARGIN + safe_top + PANEL_HEIGHT
+		_panel.queue_redraw()
 	if _combo_badge != null:
-		_combo_badge.offset_top = COMBO_BASE_TOP + safe_top
-		_combo_badge.offset_bottom = COMBO_BASE_TOP + safe_top + COMBO_HEIGHT
+		_combo_badge.offset_left = MOBILE_LEFT_MARGIN
+		_combo_badge.offset_right = MOBILE_LEFT_MARGIN + MOBILE_COMBO_WIDTH
+		_combo_badge.offset_top = MOBILE_TOP_MARGIN + PANEL_HEIGHT + 6.0 + safe_top
+		_combo_badge.offset_bottom = MOBILE_TOP_MARGIN + PANEL_HEIGHT + 6.0 + safe_top + COMBO_HEIGHT
+		_combo_badge.queue_redraw()
 
 
 ## Shows the HUD only during active gameplay or pause.

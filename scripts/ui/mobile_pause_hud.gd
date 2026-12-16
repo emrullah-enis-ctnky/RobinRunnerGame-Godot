@@ -6,8 +6,8 @@ const GameConfig = preload("res://scripts/common/game_config.gd")
 const ThemeRef = preload("res://scripts/ui/notebook_ui_theme.gd")
 
 const BUTTON_SIZE: float = 56.0
-const RIGHT_MARGIN: float = 16.0
-const TOP_MARGIN: float = 16.0
+const RIGHT_MARGIN: float = 10.0
+const TOP_MARGIN: float = 14.0
 
 @onready var _root: Control = $Root
 @onready var _pause_button: Button = $Root/PauseButton

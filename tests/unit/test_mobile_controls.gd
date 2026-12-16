@@ -38,6 +38,7 @@ func _test_desktop_isolation() -> void:
 	await get_tree().process_frame
 
 	_assert(not GameConfig.is_mobile_platform(), "Desktop/headless runtime must not report mobile platform")
+	_assert(not GameConfig.is_native_mobile(), "Desktop/headless runtime must not report native mobile")
 	_assert(not touch_input.is_mobile_input_active(), "MobileTouchInput must stay inactive on Desktop/Web")
 	_assert(not pause_hud.is_mobile_hud_active(), "MobilePauseHUD must stay inactive on Desktop/Web")
 	_assert(not pause_hud._root.visible, "MobilePauseHUD must remain hidden on Desktop/Web during PLAYING")

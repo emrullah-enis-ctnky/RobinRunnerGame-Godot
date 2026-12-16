@@ -80,10 +80,10 @@ const COMBO_MULTIPLIER_STEP: float = 0.10
 const COMBO_MAX_MULTIPLIER: float = 2.0
 const STUMBLE_SCORE_PENALTY_FACTOR: float = 0.80
 
-# Mobile Touch & Gesture Constants
-const TOUCH_SWIPE_MIN_DISTANCE: float = 48.0
+# Mobile Touch & Gesture Constants (calibrated to 480x854 mobile portrait baseline)
+const TOUCH_SWIPE_MIN_DISTANCE: float = 36.0
 const TOUCH_DOUBLE_TAP_MAX_DELAY: float = 0.32
-const TOUCH_DOUBLE_TAP_MAX_DISTANCE: float = 96.0
+const TOUCH_DOUBLE_TAP_MAX_DISTANCE: float = 72.0
 const TOUCH_TAP_MAX_DURATION: float = 0.24
 
 # Editor-only preview toggle (always false in exported Desktop/Web builds and headless runs)
@@ -114,13 +114,18 @@ static func is_mobile_preview_active() -> bool:
 	return _editor_mobile_preview and OS.has_feature("editor") and not OS.has_feature("web")
 
 
+## Returns true strictly on native Android/iOS hardware (never Desktop, Web, or Editor Preview).
+static func is_native_mobile() -> bool:
+	if OS.has_feature("web"):
+		return false
+	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile")
+
+
 ## Returns true on native mobile platforms (Android/iOS) or during editor-only mobile preview.
 static func is_mobile_platform() -> bool:
 	if is_mobile_preview_active():
 		return true
-	if OS.has_feature("web"):
-		return false
-	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile")
+	return is_native_mobile()
 
 
 ## Returns the top display cutout/status-bar safe inset in canvas units on mobile (0 on Desktop/Web).

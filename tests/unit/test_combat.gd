@@ -589,7 +589,7 @@ func _test_ladder_resets_on_chunk_reuse() -> void:
 	chunk.activate(Vector3(0.0, 0.0, -120.0))
 	await get_tree().process_frame
 
-	_assert(not is_instance_valid(barrier), "The toppled ladder must be discarded on reuse.")
+	_assert(is_instance_valid(barrier), "The ladder must stay resident in RAM via WorldObjectPool instead of being freed.")
 
 	var reset_barrier: StaticBody3D = _find_ladder(chunk)
 	_assert(reset_barrier != null, "A recycled chunk must present a ladder barrier again.")
