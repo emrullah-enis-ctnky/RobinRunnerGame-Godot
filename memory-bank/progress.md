@@ -1,9 +1,9 @@
 # Progress & Kanban Roadmap: RobinRunner
 
 ## Project Status Overview
-- **Current Phase**: Phase 11: Performance Optimization & Multi-Platform Export Preparation (Step 11.4 mobile portrait camera, touch/swipe/double-tap controls, and top Pause HUD implemented — pending MCP test run & visual verification)
-- **Active Branch**: `feature/mobile-portrait-controls`
-- **Next Phase**: Phase 11 remaining steps (mobile visual tuning/verification, export presets, final release validation)
+- **Current Phase**: Phase 11: Performance Optimization & Multi-Platform Export Preparation (Steps 11.3 & 11.4 merged into `main`)
+- **Active Branch**: `main`
+- **Next Phase**: Phase 11 remaining steps (Desktop/Web export presets validation, final release verification)
 - **Overall Health**: Green (Core, player, camera, world, obstacles, combat, collectibles, UI, atmosphere, audio, and VFX suites implemented)
 
 ---
@@ -148,12 +148,12 @@
 ---
 
 ### [ ] Phase 11: Performance Optimization & Multi-Platform Export Preparation
-- **Branch**: `feature/optimization-export` (Step 11.3 merged into `main`); `feature/mobile-portrait-controls` (active for Step 11.4)
+- **Branch**: `feature/optimization-export` (Step 11.3 merged into `main`); `feature/mobile-portrait-controls` (Step 11.4 merged into `main`)
 - **Objective**: Optimize draw calls, configure export presets for Desktop and Web, and prepare mobile foundation.
 - [ ] Step 11.1: Configure Desktop export presets (Linux, Windows, macOS).
 - [ ] Step 11.2: Configure Web export preset and optimize asset compression for rapid HTML5 loading.
 - [x] Step 11.3: Profile draw calls, frame pacing, and memory utilization to ensure solid 60 FPS. Eliminated chunk-recycle stutter by building `ChunkBiomeDecorator` props once per pooled chunk instead of destroying/re-instantiating 50+ GLB scenes on every recycle; disabled shadow casting on flanking biome props (`ChunkBiomeDecorator`) and distant valley/mountain meshes (`WorldScenery`); added `OS.has_feature("web")` runtime optimizations (halved biome prop density, `SunLight.shadow_enabled = false`, and `track_spawner.initial_chunk_count = 4`); simplified fragment shaders (`stylized_sky.gdshader` cloud FBM 4 -> 2 octaves, `forest_trail.gdshader` removed 3rd pebble noise tap) for smooth WebGL2 performance.
-- [ ] Step 11.4: Implement mobile-only portrait mode, touch/swipe/double-tap input abstraction, portrait camera framing, and top Pause HUD (implemented on `feature/mobile-portrait-controls`; pending MCP automated test execution and mobile visual inspection).
+- [x] Step 11.4: Implement mobile-only portrait mode, touch/swipe/double-tap input abstraction, portrait camera framing, top Pause HUD, mobile near-shadow/GPU tuning, and cross-platform RAM-resident object recycling (verified on Android device and merged into `main`).
   - **Strict Desktop & Web Isolation & Larger Mobile UI**: Added `GameConfig.is_native_mobile()`, `GameConfig.is_mobile_platform()` (explicitly returning `false` on `web`, and `true` on native `android`/`ios`/`mobile` or editor mobile preview), plus `GameConfig.get_mobile_safe_top_inset()`. Configured `project.godot` with `window/size/viewport_width.mobile=480`, `window/size/viewport_height.mobile=854` (+50% larger, thumb-friendly mobile UI while keeping native 3D sharpness), and `window/handheld/orientation=1` (Portrait), and guarded `SettingsManager._apply_display()` / `_apply_windowed_size()` so mobile keeps native portrait scaling instead of Desktop's `1280x720` windowed override. Desktop and Web remain completely unchanged.
   - **Mobile Performance & Near-Shadow Tuning (Native Mobile Only)**: Kept crisp real-time shadows near the runner on native mobile while cutting distant shadow/GPU overhead: `SunLight` switches to single-cascade `SHADOW_ORTHOGONAL` with `directional_shadow_max_distance = 24.0` and `directional_shadow_fade_start = 0.72` in `world.gd`; disabled shadow casting on distant mountains/valley floor (`WorldScenery`) and flanking biome props (`ChunkBiomeDecorator`); enabled `low_quality = true` on `stylized_sky.gdshader` (`DayNightCycle`) and `forest_trail.gdshader` (`ChunkBiomeDecorator`); lowered active chunk window to `4` while keeping `despawn_distance_behind` safely clamped above `chunk_length + 8.0` (`40.0 m`) so the chunk under the player can never recycle early (`TrackSpawner`); and tightened `CurvedWorldController.get_cull_margin()` to `24.0` on native mobile.
   - **Cross-Platform RAM-Resident Object Recycling & Repositioning (`scripts/world/world_object_pool.gd` — All Exports: Desktop, Web, Mobile)**: Built `WorldObjectPool` owned by `TrackSpawner`, keeping all hazards, star coins, and biome GLB props permanently resident in RAM (`StandbyRoot` with disabled process/collision) and repositioning them across chunks instead of calling `queue_free()` / `instantiate()` on every chunk recycle. `TrackSpawner._prewarm_world_objects()` dynamically calculates pre-warm budgets from the active chunk window and cross-chunk scene sharing (e.g., `obstacle_tree` shared by forest and rocky biomes, shared GLB trees/rocks/plants across all 3 biomes) and grows elastically up to the high-water mark with zero runtime frees. Updated `TrackChunk` (`deactivated` signal), `Obstacle`, `Destructible`, `BurnableTree`, `TopplingBarrier`, `ArcheryTarget`, `CoinPickup`, `ChunkHazardGenerator`, `ChunkCollectibleSpawner`, and `ChunkBiomeDecorator` (also reusing structural bank/water/gateway meshes in place per chunk).

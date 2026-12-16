@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://be1e3tqvbt3ch"
 path.s3tc="res://.godot/imported/colormap.png-9de5f90118ea1a47dd0348efbfd4bae4.s3tc.ctex"
+path.etc2="res://.godot/imported/colormap.png-9de5f90118ea1a47dd0348efbfd4bae4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://addons/kenney_mini-forest_1.0/Models/FBX format/Textures/colormap.png"
-dest_files=["res://.godot/imported/colormap.png-9de5f90118ea1a47dd0348efbfd4bae4.s3tc.ctex"]
+dest_files=["res://.godot/imported/colormap.png-9de5f90118ea1a47dd0348efbfd4bae4.s3tc.ctex", "res://.godot/imported/colormap.png-9de5f90118ea1a47dd0348efbfd4bae4.etc2.ctex"]
 
 [params]
 
