@@ -21,6 +21,7 @@ func _run_all_tests() -> void:
 	await _test_desktop_isolation()
 	await _test_swipe_gestures()
 	await _test_double_tap_shooting()
+	await _test_editor_preview_mouse_emulation()
 	await _test_mobile_pause_hud()
 
 
@@ -184,6 +185,54 @@ func _test_double_tap_shooting() -> void:
 	_end_test("Mobile Double-Tap Arrow Shooting")
 
 
+## Verifies editor mobile preview mouse drag/double-click emulation and headless safety.
+func _test_editor_preview_mouse_emulation() -> void:
+	_start_test("Editor Mobile Preview Mouse Emulation")
+	GameConfig.set_editor_mobile_preview(true)
+	_assert(not GameConfig.is_mobile_preview_active(),
+		"Headless runtime must ignore editor mobile preview activation")
+	GameConfig.set_editor_mobile_preview(false)
+
+	var gm: Node = get_node("/root/GameManager")
+	var ability: Node = get_node("/root/AbilityManager")
+	ability.reset_ammo()
+	gm.start_game()
+
+	var player: PlayerController = PLAYER_SCENE.instantiate() as PlayerController
+	add_child(player)
+	await get_tree().process_frame
+
+	var touch_input = MobileTouchInputScript.new()
+	add_child(touch_input)
+	touch_input.set_player(player)
+	touch_input.set_mobile_override(true, true)
+
+	# Hover motion without left button down must be ignored
+	_assert(not touch_input.process_preview_mouse_event(_make_mouse_motion(Vector2(200.0, 600.0)), 1000),
+		"Mouse hover without button press must not trigger swipe")
+
+	# Left drag right -> switches player to right lane
+	touch_input.process_preview_mouse_event(_make_mouse_btn(Vector2(300.0, 600.0), true), 1100)
+	touch_input.process_preview_mouse_event(_make_mouse_motion(Vector2(400.0, 600.0)), 1140)
+	touch_input.process_preview_mouse_event(_make_mouse_btn(Vector2(400.0, 600.0), false), 1180)
+	_assert(player.current_lane == GameConfig.LANE_RIGHT,
+		"Mouse left-drag right in editor preview should move player right")
+
+	# Single left click must not shoot; double left click must shoot
+	touch_input.process_preview_mouse_event(_make_mouse_btn(Vector2(360.0, 600.0), true), 2000)
+	touch_input.process_preview_mouse_event(_make_mouse_btn(Vector2(360.0, 600.0), false), 2040)
+	_assert(not player.is_shooting, "Single mouse click in editor preview must not shoot")
+	touch_input.process_preview_mouse_event(_make_mouse_btn(Vector2(362.0, 602.0), true), 2150)
+	touch_input.process_preview_mouse_event(_make_mouse_btn(Vector2(362.0, 602.0), false), 2190)
+	_assert(player.is_shooting, "Double mouse click in editor preview should shoot arrow")
+
+	touch_input.queue_free()
+	player.queue_free()
+	gm.reset_game()
+	await get_tree().process_frame
+	_end_test("Editor Mobile Preview Mouse Emulation")
+
+
 ## Verifies MobilePauseHUD visibility lifecycle and pause button interaction.
 func _test_mobile_pause_hud() -> void:
 	_start_test("Mobile Top Pause Button HUD")
@@ -246,6 +295,20 @@ func _make_touch(index: int, pos: Vector2, pressed: bool) -> InputEventScreenTou
 func _make_drag(index: int, pos: Vector2) -> InputEventScreenDrag:
 	var ev := InputEventScreenDrag.new()
 	ev.index = index
+	ev.position = pos
+	return ev
+
+
+func _make_mouse_btn(pos: Vector2, pressed: bool) -> InputEventMouseButton:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.position = pos
+	ev.pressed = pressed
+	return ev
+
+
+func _make_mouse_motion(pos: Vector2) -> InputEventMouseMotion:
+	var ev := InputEventMouseMotion.new()
 	ev.position = pos
 	return ev
 

@@ -86,6 +86,9 @@ const TOUCH_DOUBLE_TAP_MAX_DELAY: float = 0.32
 const TOUCH_DOUBLE_TAP_MAX_DISTANCE: float = 96.0
 const TOUCH_TAP_MAX_DURATION: float = 0.24
 
+# Editor-only preview toggle (always false in exported Desktop/Web builds and headless runs)
+static var _editor_mobile_preview: bool = false
+
 
 ## Returns the 3D X coordinate for a specific lane index.
 static func get_lane_x(lane_index: int) -> float:
@@ -97,8 +100,24 @@ static func clamp_lane(lane_index: int) -> int:
 	return clampi(lane_index, LANE_LEFT, LANE_RIGHT)
 
 
-## Returns true only on native mobile platforms (Android/iOS), never on Desktop or Web.
+## Enables or disables editor-only mobile preview (ignored outside the Godot editor or headless runs).
+static func set_editor_mobile_preview(enabled: bool) -> void:
+	if not enabled:
+		_editor_mobile_preview = false
+		return
+	if OS.has_feature("editor") and not OS.has_feature("web") and DisplayServer.get_name() != "headless":
+		_editor_mobile_preview = true
+
+
+## Returns true only while previewing mobile mode inside the Godot editor.
+static func is_mobile_preview_active() -> bool:
+	return _editor_mobile_preview and OS.has_feature("editor") and not OS.has_feature("web")
+
+
+## Returns true on native mobile platforms (Android/iOS) or during editor-only mobile preview.
 static func is_mobile_platform() -> bool:
+	if is_mobile_preview_active():
+		return true
 	if OS.has_feature("web"):
 		return false
 	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile")

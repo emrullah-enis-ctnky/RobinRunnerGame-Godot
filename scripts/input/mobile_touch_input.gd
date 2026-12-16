@@ -19,6 +19,8 @@ signal double_tap_shoot
 var player: PlayerController = null
 
 var _force_mobile_enabled: bool = false
+var _force_mouse_emulation: bool = false
+var _mouse_touch_down: bool = false
 var _active_touch_id: int = -1
 var _touch_start_pos: Vector2 = Vector2.ZERO
 var _touch_start_time_ms: int = 0
@@ -50,8 +52,9 @@ func set_player(target_player: PlayerController) -> void:
 
 
 ## Enables or disables mobile gesture handling explicitly (used by automated tests).
-func set_mobile_override(enabled: bool) -> void:
+func set_mobile_override(enabled: bool, emulate_mouse: bool = false) -> void:
 	_force_mobile_enabled = enabled
+	_force_mouse_emulation = enabled and emulate_mouse
 	_reset_touch_state()
 	_refresh_active_state()
 
@@ -61,13 +64,60 @@ func is_mobile_input_active() -> bool:
 	return _force_mobile_enabled or GameConfig.is_mobile_platform()
 
 
-## Processes unhandled touch events so UI buttons (such as Pause) always consume taps first.
+## Returns true only during editor mobile preview or test mouse emulation (never on real mobile/Desktop/Web).
+func is_mouse_emulation_active() -> bool:
+	return _force_mouse_emulation or GameConfig.is_mobile_preview_active()
+
+
+## Processes unhandled touch events (and mouse drag/clicks strictly during editor mobile preview).
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_mobile_input_active():
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		if process_touch_event(event):
 			get_viewport().set_input_as_handled()
+		return
+	if is_mouse_emulation_active() and (event is InputEventMouseButton or event is InputEventMouseMotion):
+		if process_preview_mouse_event(event):
+			get_viewport().set_input_as_handled()
+
+
+## Translates left-mouse drag and double-click into touch gestures strictly for editor preview.
+func process_preview_mouse_event(event: InputEvent, timestamp_ms: int = -1) -> bool:
+	if not is_mobile_input_active() or not is_mouse_emulation_active():
+		return false
+
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index != MOUSE_BUTTON_LEFT:
+			return false
+		if mb.pressed:
+			if not _can_accept_gameplay_touch():
+				return false
+			_mouse_touch_down = true
+			var press_ev := InputEventScreenTouch.new()
+			press_ev.index = 0
+			press_ev.position = mb.position
+			press_ev.pressed = true
+			return process_touch_event(press_ev, timestamp_ms)
+		if not _mouse_touch_down:
+			return false
+		_mouse_touch_down = false
+		var release_ev := InputEventScreenTouch.new()
+		release_ev.index = 0
+		release_ev.position = mb.position
+		release_ev.pressed = false
+		return process_touch_event(release_ev, timestamp_ms)
+
+	if event is InputEventMouseMotion:
+		if not _mouse_touch_down:
+			return false
+		var drag_ev := InputEventScreenDrag.new()
+		drag_ev.index = 0
+		drag_ev.position = (event as InputEventMouseMotion).position
+		return process_touch_event(drag_ev, timestamp_ms)
+
+	return false
 
 
 ## Decodes a single screen touch or drag event into swipe or double-tap gameplay actions.
@@ -207,6 +257,7 @@ func _is_player_controllable() -> bool:
 
 ## Clears in-progress touch and pending-tap state across game state transitions.
 func _reset_touch_state() -> void:
+	_mouse_touch_down = false
 	_active_touch_id = -1
 	_touch_start_pos = Vector2.ZERO
 	_touch_start_time_ms = 0

@@ -428,6 +428,8 @@ func _apply_display() -> void:
 
 
 func _apply_windowed_size() -> void:
+	if GameConfig.is_mobile_platform():
+		return
 	var win: Window = get_window()
 	if win == null or win.is_embedded() or fullscreen:
 		return
