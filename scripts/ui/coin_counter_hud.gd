@@ -2,10 +2,15 @@ class_name CoinCounterHUD
 extends CanvasLayer
 ## Displays the current run's collected coin count and animated combo streak in the top-left corner.
 
+const GameConfig = preload("res://scripts/common/game_config.gd")
 const ThemeRef = preload("res://scripts/ui/notebook_ui_theme.gd")
 const GOLD_COLOR: Color = Color(1.0, 0.78, 0.12)
 const GOLD_RIM_COLOR: Color = Color(0.85, 0.56, 0.04)
 const PULSE_COLOR: Color = Color(1.0, 0.92, 0.45)
+const PANEL_BASE_TOP: float = 16.0
+const PANEL_HEIGHT: float = 48.0
+const COMBO_BASE_TOP: float = 72.0
+const COMBO_HEIGHT: float = 36.0
 
 @onready var _root: Control = $Root
 @onready var _panel: Control = $Root/Panel
@@ -45,7 +50,22 @@ func _ready() -> void:
 	if has_node("/root/ScoreManager"):
 		initial = get_node("/root/ScoreManager").coins_collected
 	_set_count(initial, false)
+	if GameConfig.is_mobile_platform():
+		_apply_mobile_safe_area()
+		if get_viewport() != null:
+			get_viewport().size_changed.connect(_apply_mobile_safe_area)
 	_refresh_visibility()
+
+
+## Offsets the top-left HUD below the mobile display cutout (unused on Desktop/Web).
+func _apply_mobile_safe_area() -> void:
+	var safe_top: float = GameConfig.get_mobile_safe_top_inset(get_viewport())
+	if _panel != null:
+		_panel.offset_top = PANEL_BASE_TOP + safe_top
+		_panel.offset_bottom = PANEL_BASE_TOP + safe_top + PANEL_HEIGHT
+	if _combo_badge != null:
+		_combo_badge.offset_top = COMBO_BASE_TOP + safe_top
+		_combo_badge.offset_bottom = COMBO_BASE_TOP + safe_top + COMBO_HEIGHT
 
 
 ## Shows the HUD only during active gameplay or pause.

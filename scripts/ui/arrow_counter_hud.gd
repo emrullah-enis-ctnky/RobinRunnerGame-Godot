@@ -7,6 +7,8 @@ const ENTRY_SCENE: PackedScene = preload("res://scenes/ui/arrow_counter_entry.ts
 const ENTRY_WIDTH: float = 120.0
 const ROW_HEIGHT: float = 48.0
 const ROW_GAP: float = 6.0
+const ENTRIES_BASE_TOP: float = 16.0
+const MOBILE_PAUSE_CLEARANCE: float = 66.0
 const ICON_COLOR_NORMAL: Color = Color(0.82, 0.62, 0.34)
 const ICON_COLOR_FLAME: Color = Color(1.0, 0.5, 0.12)
 
@@ -38,7 +40,20 @@ func _ready() -> void:
 		normal = ability.get_ammo(GameConfig.ARROW_TYPE_NORMAL)
 		flame = ability.get_ammo(GameConfig.ARROW_TYPE_FLAME)
 	_on_ammo_updated(normal, flame)
+	if GameConfig.is_mobile_platform():
+		_apply_mobile_safe_area()
+		if get_viewport() != null:
+			get_viewport().size_changed.connect(_apply_mobile_safe_area)
 	_refresh_visibility()
+
+
+## Positions arrow rows below the top-right mobile pause button and cutout (unused on Desktop/Web).
+func _apply_mobile_safe_area() -> void:
+	if _entries_root == null:
+		return
+	var top_y: float = ENTRIES_BASE_TOP + MOBILE_PAUSE_CLEARANCE + GameConfig.get_mobile_safe_top_inset(get_viewport())
+	_entries_root.offset_top = top_y
+	_entries_root.offset_bottom = top_y
 
 
 ## Shows the quiver HUD only during active gameplay or pause.

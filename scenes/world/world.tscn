@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://bworldmain"]
+[gd_scene load_steps=19 format=3 uid="uid://bworldmain"]
 
 [ext_resource type="Script" path="res://scenes/world/world.gd" id="1_world"]
 [ext_resource type="PackedScene" uid="uid://c7m8x4w6laq1r" path="res://scenes/player/player.tscn" id="2_player"]
@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="11_daynight"]
 [ext_resource type="Script" path="res://scripts/world/world_scenery.gd" id="12_scenery"]
 [ext_resource type="Script" path="res://scripts/world/curved_world_controller.gd" id="13_curved"]
+[ext_resource type="Script" path="res://scripts/input/mobile_touch_input.gd" id="14_mobile_input"]
+[ext_resource type="PackedScene" path="res://scenes/ui/mobile_pause_hud.tscn" id="15_mobile_pause_hud"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_world"]
 sky_top_color = Color(0.25, 0.52, 0.88, 1)
@@ -79,3 +81,9 @@ script = ExtResource("6_arrowpool")
 [node name="ScoreDistanceHUD" parent="." instance=ExtResource("9_score_hud")]
 
 [node name="UIManager" parent="." instance=ExtResource("10_ui_manager")]
+
+[node name="MobileTouchInput" type="Node" parent="."]
+script = ExtResource("14_mobile_input")
+player_path = NodePath("../Player")
+
+[node name="MobilePauseHUD" parent="." instance=ExtResource("15_mobile_pause_hud")]

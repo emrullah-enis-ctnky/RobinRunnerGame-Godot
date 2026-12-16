@@ -17,6 +17,7 @@ func _ready() -> void:
 	success = success and _test_target_tracking()
 	success = success and _test_dynamic_fov()
 	success = success and _test_screen_shake_and_events()
+	success = success and _test_mobile_portrait_profile()
 
 	if success:
 		print("==========================================")
@@ -177,6 +178,65 @@ func _test_screen_shake_and_events() -> bool:
 
 	camera.queue_free()
 	print("  -> Screen Shake & Events passed.")
+	return true
+
+
+## Tests mobile portrait camera framing, vertical FOV clamping, partial lateral follow, and desktop restore.
+func _test_mobile_portrait_profile() -> bool:
+	print("[TEST] Mobile Portrait Camera Profile...")
+	var camera: Camera3D = CameraScene.instantiate() as Camera3D
+	add_child(camera)
+
+	if camera.is_mobile_portrait_active():
+		printerr("FAIL: Mobile portrait camera should stay inactive on Desktop/headless")
+		camera.queue_free()
+		return false
+
+	var desktop_fov: float = camera.fov
+	var desktop_rot: Vector3 = camera.base_rotation
+	var desktop_aspect_mode: int = camera.keep_aspect
+
+	var target_dummy: Node3D = Node3D.new()
+	target_dummy.position = Vector3(2.0, 0.0, -10.0)
+	add_child(target_dummy)
+	camera.set_target(target_dummy)
+
+	# Activate mobile portrait profile on a tall 9:20 phone aspect ratio
+	var tall_aspect: float = 9.0 / 20.0
+	camera.set_mobile_portrait_override(true, tall_aspect)
+	if not camera.is_mobile_portrait_active():
+		printerr("FAIL: Mobile portrait override did not activate")
+		_cleanup(camera, target_dummy)
+		return false
+
+	if camera.keep_aspect != Camera3D.KEEP_WIDTH:
+		printerr("FAIL: Mobile portrait camera should use KEEP_WIDTH to keep lanes framed")
+		_cleanup(camera, target_dummy)
+		return false
+
+	# Verify implied vertical FOV stays bounded to avoid fisheye distortion on tall screens
+	var implied_vfov: float = rad_to_deg(2.0 * atan(tan(deg_to_rad(camera.fov * 0.5)) / tall_aspect))
+	if implied_vfov > camera.mobile_portrait_max_vfov + 0.25:
+		printerr("FAIL: Portrait vertical FOV exceeded cap, got: ", implied_vfov)
+		_cleanup(camera, target_dummy)
+		return false
+
+	# Verify partial lateral tracking keeps right-lane runner framed alongside neighboring lanes
+	var expected_x: float = target_dummy.global_position.x * camera.mobile_portrait_lateral_follow
+	if absf(camera.global_position.x - expected_x) > 0.05:
+		printerr("FAIL: Portrait partial lateral framing mismatch, expected: ", expected_x, " got: ", camera.global_position.x)
+		_cleanup(camera, target_dummy)
+		return false
+
+	# Disable override and verify desktop framing restores completely
+	camera.set_mobile_portrait_override(false)
+	if camera.is_mobile_portrait_active() or camera.keep_aspect != desktop_aspect_mode or absf(camera.fov - desktop_fov) > 0.01 or camera.base_rotation.distance_to(desktop_rot) > 0.01:
+		printerr("FAIL: Disabling mobile portrait override did not restore desktop camera settings")
+		_cleanup(camera, target_dummy)
+		return false
+
+	_cleanup(camera, target_dummy)
+	print("  -> Mobile Portrait Camera Profile passed.")
 	return true
 
 

@@ -1,9 +1,9 @@
 # Progress & Kanban Roadmap: RobinRunner
 
 ## Project Status Overview
-- **Current Phase**: Phase 11: Performance Optimization & Multi-Platform Export Preparation (Step 11.3 merged into `main`)
-- **Active Branch**: `main`
-- **Next Phase**: Phase 11 remaining steps (Desktop/Web preset validation, touch/swipe input abstraction, release verification)
+- **Current Phase**: Phase 11: Performance Optimization & Multi-Platform Export Preparation (Step 11.4 mobile portrait camera, touch/swipe/double-tap controls, and top Pause HUD implemented — pending MCP test run & visual verification)
+- **Active Branch**: `feature/mobile-portrait-controls`
+- **Next Phase**: Phase 11 remaining steps (mobile visual tuning/verification, export presets, final release validation)
 - **Overall Health**: Green (Core, player, camera, world, obstacles, combat, collectibles, UI, atmosphere, audio, and VFX suites implemented)
 
 ---
@@ -148,12 +148,17 @@
 ---
 
 ### [ ] Phase 11: Performance Optimization & Multi-Platform Export Preparation
-- **Branch**: `feature/optimization-export`
+- **Branch**: `feature/optimization-export` (Step 11.3 merged into `main`); `feature/mobile-portrait-controls` (active for Step 11.4)
 - **Objective**: Optimize draw calls, configure export presets for Desktop and Web, and prepare mobile foundation.
 - [ ] Step 11.1: Configure Desktop export presets (Linux, Windows, macOS).
 - [ ] Step 11.2: Configure Web export preset and optimize asset compression for rapid HTML5 loading.
 - [x] Step 11.3: Profile draw calls, frame pacing, and memory utilization to ensure solid 60 FPS. Eliminated chunk-recycle stutter by building `ChunkBiomeDecorator` props once per pooled chunk instead of destroying/re-instantiating 50+ GLB scenes on every recycle; disabled shadow casting on flanking biome props (`ChunkBiomeDecorator`) and distant valley/mountain meshes (`WorldScenery`); added `OS.has_feature("web")` runtime optimizations (halved biome prop density, `SunLight.shadow_enabled = false`, and `track_spawner.initial_chunk_count = 4`); simplified fragment shaders (`stylized_sky.gdshader` cloud FBM 4 -> 2 octaves, `forest_trail.gdshader` removed 3rd pebble noise tap) for smooth WebGL2 performance.
-- [ ] Step 11.4: Implement touch/swipe input abstraction layer ready for future Android export.
+- [ ] Step 11.4: Implement mobile-only portrait mode, touch/swipe/double-tap input abstraction, portrait camera framing, and top Pause HUD (implemented on `feature/mobile-portrait-controls`; pending MCP automated test execution and mobile visual inspection).
+  - **Strict Desktop & Web Isolation**: Added `GameConfig.is_mobile_platform()` (explicitly returning `false` on `web`, and `true` only on native `android`/`ios`/`mobile`) plus `GameConfig.get_mobile_safe_top_inset()`. Configured `project.godot` with `window/size/viewport_width.mobile=720`, `window/size/viewport_height.mobile=1280`, and `window/handheld/orientation=1` (Portrait), and guarded `SettingsManager._apply_display()` so mobile keeps native portrait scaling instead of Desktop's `1280x720` windowed override. Desktop and Web remain completely unchanged.
+  - **Mobile Portrait Camera (`scripts/camera/camera_controller.gd`)**: Added an exported mobile-only portrait camera profile (`keep_aspect = KEEP_WIDTH`, `mobile_portrait_offset = Vector3(0.0, 3.15, 4.35)`, `mobile_portrait_pitch_degrees = -11.5`, `mobile_portrait_base_hfov = 60.0`, `mobile_portrait_max_hfov = 65.0`, `mobile_portrait_max_vfov = 93.0`, `mobile_portrait_lateral_follow = 0.50`) that frames all 3 lanes plus lush flanking biome scenery, gives balanced character proportion (~14.5% of tall portrait height, grounded in the lower third), preserves a wide sky vista (~43% open sky/peaks above the curved trail), and caps vertical FOV across tall 9:16–9:20 phone ratios to prevent distortion.
+  - **Touch / Swipe & Double-Tap Input (`scripts/input/mobile_touch_input.gd`)**: Added `MobileTouchInput` attached to `world.tscn` (dormant on Desktop/Web). Decodes unhandled screen touch/drag events during active `PLAYING` state: swipe left/right changes lanes immediately on drag threshold, swipe up jumps when grounded, swipe down ducks when grounded or fast-falls in mid-air (`PlayerController.trigger_move_down()`), and quick double-tap fires an arrow (`try_shoot()`). Guarded `PlayerController._handle_input()` so touch-emulated mouse clicks never fire arrows on single taps or swipe starts on mobile.
+  - **Mobile Top Pause Button & Safe-Area HUD (`scripts/ui/mobile_pause_hud.gd` + `scenes/ui/mobile_pause_hud.tscn`)**: Added a custom-drawn `NotebookUITheme` top-right `56x56` Pause button visible strictly on mobile during `PLAYING` state, wired cleanly to `get_tree().paused = true` and `GameManager.pause_game()`. Added strictly mobile-only display cutout top-inset handling to `CoinCounterHUD`, `ScoreDistanceHUD`, and `ArrowCounterHUD` (shifting `ArrowCounterHUD` rows cleanly below the Pause button).
+  - **Automated Tests**: Added `tests/unit/test_mobile_controls.gd` + `.tscn` (Desktop/Web isolation, swipe left/right/up/down + fast-fall, single-tap/swipe/double-tap shooting guards, and `MobilePauseHUD` lifecycle) and expanded `tests/unit/test_camera_runner.gd` with `_test_mobile_portrait_profile()`. Ready to run once Godot editor MCP is connected.
 - [ ] Step 11.5: Final release validation and package verification.
 
 ---

@@ -205,14 +205,19 @@ func _handle_input() -> void:
 		jump()
 
 	if Input.is_action_just_pressed("move_down"):
-		if is_on_floor():
-			duck()
-		else:
-			# Fast fall downward if in mid-air
-			velocity.y = minf(velocity.y, -gravity * 0.9)
+		trigger_move_down()
 
-	if Input.is_action_just_pressed("shoot") and not is_shooting:
+	# On mobile, arrows are fired strictly via double-tap so touch-emulated mouse clicks never misfire
+	if not GameConfig.is_mobile_platform() and Input.is_action_just_pressed("shoot") and not is_shooting:
 		try_shoot()
+
+
+## Ducks when grounded or triggers a mid-air fast-fall when airborne.
+func trigger_move_down() -> bool:
+	if is_on_floor():
+		return duck()
+	velocity.y = minf(velocity.y, -gravity * 0.9)
+	return true
 
 
 ## Shifts the target lane by direction offset (-1 for left, +1 for right).
