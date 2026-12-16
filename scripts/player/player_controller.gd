@@ -91,6 +91,7 @@ func _ready() -> void:
 	if has_node("/root/EventBus"):
 		var bus: Node = get_node("/root/EventBus")
 		bus.game_restarted.connect(reset_player)
+		bus.game_started.connect(_enable_hazard_detector)
 
 	if hazard_detector:
 		hazard_detector.body_entered.connect(_on_hazard_body_entered)
@@ -401,6 +402,14 @@ func _check_landing() -> void:
 
 ## Resolves contact with obstacles and destructible targets around the player.
 func _on_hazard_body_entered(body: Node3D) -> void:
+	# Ignore phantom overlaps during READY/countdown, PAUSED, GAME_OVER, or from parked/disabled hazards
+	if not can_control or not _is_game_playing():
+		return
+	if body == null or not is_instance_valid(body) or not body.visible:
+		return
+	if body is CollisionObject3D and (body as CollisionObject3D).collision_layer == 0:
+		return
+
 	var hazard_name: String = str(body.name)
 	var lethal: bool = false
 	if body.has_method("get_hazard_type"):
@@ -495,6 +504,8 @@ func _die() -> void:
 	is_stumbling = false
 	is_vulnerable = false
 	velocity = Vector3.ZERO
+	if hazard_detector != null:
+		hazard_detector.set_deferred("monitoring", false)
 	if visual_model:
 		visual_model.rotation = Vector3.ZERO
 	_play_animation(ANIM_DEATH, true)
@@ -527,11 +538,21 @@ func reset_player() -> void:
 	shoot_released = false
 	_footstep_timer = 0.0
 	can_control = true
+	if hazard_detector != null:
+		hazard_detector.monitoring = false
 	if visual_model:
 		visual_model.scale = Vector3.ONE
 		visual_model.rotation = Vector3.ZERO
 	_apply_stance(false)
 	_play_animation(ANIM_IDLE, true)
+	if hazard_detector != null:
+		call_deferred("_enable_hazard_detector")
+
+
+## Re-arms hazard overlap detection after restart teleports and chunk resets settle.
+func _enable_hazard_detector() -> void:
+	if hazard_detector != null and can_control:
+		hazard_detector.monitoring = true
 
 
 ## Enables linear looping on the clips that must cycle continuously.

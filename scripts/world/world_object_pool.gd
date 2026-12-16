@@ -107,13 +107,13 @@ func acquire_instance(
 	var old_parent: Node = inst.get_parent()
 	if old_parent != null and old_parent != target_parent:
 		old_parent.remove_child(inst)
+	inst.transform = local_transform
 	if inst.get_parent() != target_parent:
 		target_parent.add_child(inst)
 
 	if is_new:
 		_prepare_new_instance_materials(inst, disable_shadows)
 
-	inst.transform = local_transform
 	_activate_node(inst, local_transform.origin)
 	return inst
 

@@ -58,6 +58,7 @@ func _run_all_tests() -> void:
 	_test_hazard_visual_collider_alignment()
 	_test_lethal_hit_resolution()
 	_test_arch_head_bump_feedback()
+	await _test_play_again_no_phantom_death()
 	await _test_chunk_route_passability()
 
 
@@ -344,6 +345,42 @@ func _test_arch_head_bump_feedback() -> void:
 
 	player.queue_free()
 	_end_test("Overhead Arch Head-Bump Feedback")
+
+
+## Verifies dying on a lethal hazard and pressing Play Again cannot trigger a phantom death during countdown.
+func _test_play_again_no_phantom_death() -> void:
+	_start_test("Play Again No Phantom Death")
+
+	var gm: Node = get_node("/root/GameManager")
+	var bus: Node = get_node("/root/EventBus")
+	var player: CharacterBody3D = PLAYER_SCENE.instantiate() as CharacterBody3D
+	add_child(player)
+	var tree_scene: PackedScene = load("res://scenes/obstacles/obstacle_tree.tscn")
+	var tree: StaticBody3D = tree_scene.instantiate() as StaticBody3D
+	add_child(tree)
+
+	gm.start_game()
+	await get_tree().process_frame
+	player._on_hazard_body_entered(tree)
+	_assert(not player.can_control and gm.current_state == gm.GameState.GAME_OVER,
+		"Lethal hazard contact during PLAYING must kill the runner.")
+
+	# Simulate Play Again: reset to READY and emit game_restarted while countdown runs
+	gm.reset_game()
+	bus.game_restarted.emit()
+	player._on_hazard_body_entered(tree)
+	_assert(player.can_control and gm.current_state == gm.GameState.READY,
+		"Hazard overlaps during READY/countdown after Play Again must never kill the runner.")
+
+	await get_tree().process_frame
+	gm.start_game()
+	_assert(player.hazard_detector.monitoring,
+		"HazardDetector monitoring must re-arm cleanly once PLAYING resumes.")
+
+	tree.queue_free()
+	player.queue_free()
+	gm.reset_game()
+	_end_test("Play Again No Phantom Death")
 
 
 ## Verifies every generated chunk layout keeps a passable route with a sensible hazard count.

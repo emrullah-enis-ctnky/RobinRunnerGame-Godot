@@ -30,13 +30,14 @@ func _ready() -> void:
 	_rng.randomize()
 	if OS.has_feature("web") or GameConfig.is_native_mobile():
 		initial_chunk_count = mini(initial_chunk_count, 4)
+	# Connect before prewarming hazards so reset_track() parks pooled hazards first on restart
+	if has_node("/root/EventBus"):
+		get_node("/root/EventBus").game_restarted.connect(spawn_initial_track)
 	_ensure_world_object_pool()
 	_load_default_chunk_scenes()
 	_initialize_pools()
 	_prewarm_world_objects()
 	spawn_initial_track()
-	if has_node("/root/EventBus"):
-		get_node("/root/EventBus").game_restarted.connect(spawn_initial_track)
 
 
 func _physics_process(_delta: float) -> void:

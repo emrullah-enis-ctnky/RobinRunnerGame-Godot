@@ -45,9 +45,16 @@ func restore() -> void:
 	if _in_pool:
 		return
 	is_destroyed = false
-	set_deferred("collision_layer", GameConfig.LAYER_TARGET)
+	call_deferred("_apply_restored_layer")
 	show()
 	_reset_visual_state()
+
+
+## Applies the target collision layer only if the destructible is still active outside the pool.
+func _apply_restored_layer() -> void:
+	if _in_pool:
+		return
+	collision_layer = GameConfig.LAYER_TARGET
 
 
 ## Parks the destructible cleanly in standby RAM without freeing it.

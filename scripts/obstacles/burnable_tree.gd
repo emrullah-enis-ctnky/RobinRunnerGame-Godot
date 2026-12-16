@@ -63,8 +63,15 @@ func restore() -> void:
 		return
 	is_destroyed = false
 	_clear_stuck_arrows()
-	set_deferred("collision_layer", _original_layer)
+	call_deferred("_apply_restored_layer")
 	show()
+
+
+## Applies the standing collision layer only if the tree was not parked back into the pool.
+func _apply_restored_layer() -> void:
+	if _in_pool:
+		return
+	collision_layer = _original_layer if _original_layer > 0 else GameConfig.LAYER_OBSTACLE
 
 
 ## Parks the tree cleanly in standby RAM without freeing it.
