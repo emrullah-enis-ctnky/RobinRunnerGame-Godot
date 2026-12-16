@@ -30,7 +30,6 @@ func _ready() -> void:
 	_rng.randomize()
 	if OS.has_feature("web") or GameConfig.is_native_mobile():
 		initial_chunk_count = mini(initial_chunk_count, 4)
-		despawn_distance_behind = minf(despawn_distance_behind, 20.0)
 	_ensure_world_object_pool()
 	_load_default_chunk_scenes()
 	_initialize_pools()
@@ -107,12 +106,13 @@ func _update_track(player_z: float) -> void:
 	while (player_z - next_spawn_z) < required_lead:
 		_spawn_next_chunk()
 
-	# Recycle chunks that have fallen behind the despawn threshold
+	# Recycle chunks only after their entire length (chunk_length) has cleared behind the player & camera
+	var safe_despawn_distance: float = maxf(despawn_distance_behind, chunk_length + 8.0)
 	while not active_chunks.is_empty():
 		var oldest_chunk: TrackChunk = active_chunks[0]
 		# Player moves towards negative Z, so oldest_chunk.z - player_z is positive distance behind
 		var distance_behind: float = oldest_chunk.global_position.z - player_z
-		if distance_behind > despawn_distance_behind:
+		if distance_behind > safe_despawn_distance:
 			active_chunks.remove_at(0)
 			_recycle_chunk_instance(oldest_chunk)
 		else:

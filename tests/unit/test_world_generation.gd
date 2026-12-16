@@ -162,6 +162,15 @@ func _test_track_continuous_spawning_and_recycling() -> void:
 	_assert(spawner.active_chunks.size() <= initial_active_count + 2,
 		"Active chunk count should remain stable and bounded.")
 
+	# Guard: a chunk must never recycle while the player is still standing on it
+	spawner.despawn_distance_behind = 20.0
+	spawner.reset_track()
+	spawner.spawn_initial_track()
+	var first_chunk: TrackChunk = spawner.active_chunks[0]
+	spawner._update_track(first_chunk.global_position.z - 22.0)
+	_assert(spawner.active_chunks[0] == first_chunk and first_chunk.is_active,
+		"Chunk must never despawn while the player is still within its 30m span.")
+
 	player_mock.queue_free()
 	spawner.queue_free()
 	_end_test("Continuous Spawning & Memory Recycling")
