@@ -27,7 +27,10 @@
 ## 2. Communication & Language
 
 - **User Chat**: Turkish is used exclusively when speaking directly to the user in chat.
-- **All Files & Code**: 100% English. All project files, documentation, rules, memory bank files, code, comments, commit messages, and task trackers must strictly be written in simple, clear, and concise English. No Turkish phrases or words are allowed inside any project files.
+- **Code & Internal Files**: 100% English. All code, comments, commit messages, internal documentation, rules, Memory Bank files, and task trackers must strictly be written in simple, clear, and concise English.
+- **Trilingual Public Documentation & Releases Rule**:
+  - **README**: Maintained in three synchronized files — `README.md` (English), `README.tr.md` (Turkish), and `README.de.md` (German) — each featuring a top language-switcher link bar (`English • Türkçe • Deutsch`).
+  - **GitHub Releases**: Every version release MUST include a trilingual Markdown release note file at `docs/releases/<tag>.md` (e.g., `docs/releases/v0.2.0.md`) containing **English, Turkish, and German** sections with top anchor links (`#english`, `#türkçe`, `#deutsch`) for direct switching between languages. `.github/workflows/release.yml` automatically uses this file as the GitHub Release body.
 
 ---
 

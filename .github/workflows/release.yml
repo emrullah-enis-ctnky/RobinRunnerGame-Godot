@@ -322,6 +322,27 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout Repository (for Release Notes)
+        uses: actions/checkout@v4
+
+      - name: Resolve Release Tag & Notes
+        id: meta
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="${{ inputs.release_tag }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          NOTES_FILE="docs/releases/${TAG}.md"
+          if [ -f "$NOTES_FILE" ]; then
+            echo "Found trilingual release notes: ${NOTES_FILE}"
+            echo "body_path=${NOTES_FILE}" >> "$GITHUB_OUTPUT"
+          else
+            echo "No custom release notes file at ${NOTES_FILE}; falling back to auto-generated notes."
+            echo "body_path=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Download Desktop & Web Archives
         uses: actions/download-artifact@v4
         with:
@@ -334,10 +355,20 @@ jobs:
           name: android-release-assets
           path: release-assets
 
-      - name: Create GitHub Release
+      - name: Create GitHub Release (Custom Trilingual Notes)
+        if: steps.meta.outputs.body_path != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
-          name: "RobinRunner ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}"
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "RobinRunner ${{ steps.meta.outputs.tag }}"
+          body_path: ${{ steps.meta.outputs.body_path }}
+          files: release-assets/*
+
+      - name: Create GitHub Release (Auto-Generated Fallback)
+        if: steps.meta.outputs.body_path == ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "RobinRunner ${{ steps.meta.outputs.tag }}"
           generate_release_notes: true
           files: release-assets/*

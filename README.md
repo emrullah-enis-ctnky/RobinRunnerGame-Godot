@@ -1,8 +1,14 @@
+<p align="center">
+  <b>🇬🇧 English</b> •
+  <a href="README.tr.md">🇹🇷 Türkçe</a> •
+  <a href="README.de.md">🇩🇪 Deutsch</a>
+</p>
+
 # RobinRunner
 
 [![Engine](https://img.shields.io/badge/Engine-Godot%204.x-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![Renderer](https://img.shields.io/badge/Renderer-GL%20Compatibility-green)](https://docs.godotengine.org)
-[![Platform](https://img.shields.io/badge/Platform-Desktop%20%7C%20Web-orange)](https://godotengine.org)
+[![Platform](https://img.shields.io/badge/Platform-Desktop%20%7C%20Web%20%7C%20Android-orange)](https://godotengine.org)
 [![Play Online](https://img.shields.io/badge/Play%20Online-GitHub%20Pages-2ea44f?logo=githubpages&logoColor=white)](https://emrullah-enis-ctnky.github.io/RobinRunnerGame-Godot/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
