@@ -140,20 +140,20 @@ func _test_double_tap_shooting() -> void:
 	touch_input.set_player(player)
 	touch_input.set_mobile_override(true)
 
-	var shoot_signals: int = 0
-	touch_input.double_tap_shoot.connect(func() -> void: shoot_signals += 1)
+	var shoot_state: Dictionary = {"count": 0}
+	touch_input.double_tap_shoot.connect(func() -> void: shoot_state["count"] += 1)
 
 	# Single tap must never fire an arrow
 	touch_input.process_touch_event(_make_touch(0, Vector2(360.0, 640.0), true), 1000)
 	touch_input.process_touch_event(_make_touch(0, Vector2(362.0, 641.0), false), 1050)
-	_assert(shoot_signals == 0 and not player.is_shooting,
+	_assert(shoot_state["count"] == 0 and not player.is_shooting,
 		"Single tap must not fire an arrow")
 
 	# Tap followed by a swipe must cancel the pending tap and not fire
 	touch_input.process_touch_event(_make_touch(0, Vector2(360.0, 640.0), true), 1150)
 	touch_input.process_touch_event(_make_drag(0, Vector2(450.0, 640.0)), 1180)
 	touch_input.process_touch_event(_make_touch(0, Vector2(450.0, 640.0), false), 1200)
-	_assert(shoot_signals == 0 and not player.is_shooting,
+	_assert(shoot_state["count"] == 0 and not player.is_shooting,
 		"Swipe after a tap must not trigger double-tap shoot")
 
 	# Second tap arriving too late must not fire
@@ -161,7 +161,7 @@ func _test_double_tap_shooting() -> void:
 	touch_input.process_touch_event(_make_touch(0, Vector2(360.0, 640.0), false), 2050)
 	touch_input.process_touch_event(_make_touch(0, Vector2(360.0, 640.0), true), 2600)
 	touch_input.process_touch_event(_make_touch(0, Vector2(360.0, 640.0), false), 2650)
-	_assert(shoot_signals == 0 and not player.is_shooting,
+	_assert(shoot_state["count"] == 0 and not player.is_shooting,
 		"Two taps spaced farther apart than double_tap_max_delay must not fire")
 
 	# Valid quick double-tap within distance threshold -> fires arrow
@@ -169,14 +169,14 @@ func _test_double_tap_shooting() -> void:
 	touch_input.process_touch_event(_make_touch(0, Vector2(364.0, 642.0), false), 3050)
 	touch_input.process_touch_event(_make_touch(0, Vector2(370.0, 648.0), true), 3180)
 	touch_input.process_touch_event(_make_touch(0, Vector2(372.0, 650.0), false), 3230)
-	_assert(shoot_signals == 1 and player.is_shooting,
+	_assert(shoot_state["count"] == 1 and player.is_shooting,
 		"Quick double-tap should emit double_tap_shoot and start player shot")
 
 	# Immediate third tap must not trigger a second shot without a new pair
 	player.is_shooting = false
 	touch_input.process_touch_event(_make_touch(0, Vector2(372.0, 650.0), true), 3320)
 	touch_input.process_touch_event(_make_touch(0, Vector2(372.0, 650.0), false), 3360)
-	_assert(shoot_signals == 1 and not player.is_shooting,
+	_assert(shoot_state["count"] == 1 and not player.is_shooting,
 		"Third tap immediately after a double-tap should start a new pair rather than firing again")
 
 	touch_input.queue_free()

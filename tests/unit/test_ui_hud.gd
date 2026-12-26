@@ -85,8 +85,8 @@ func _test_score_distance_hud() -> void:
 
 	_assert(hud._root.visible, "ScoreDistanceHUD should be visible during PLAYING")
 
-	bus.score_updated.emit(420)
 	bus.distance_updated.emit(67.9)
+	bus.score_updated.emit(420)
 	bus.combo_updated.emit(10, 1.1)
 	_assert(hud._score_label.text == "420", "Score label should show 420")
 	_assert(hud._distance_label.text == "67m", "Distance label should show 67m")

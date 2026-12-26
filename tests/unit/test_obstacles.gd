@@ -400,9 +400,9 @@ func _test_chunk_route_passability() -> void:
 
 		add_child(chunk)
 
-		# Re-activate repeatedly so the random layouts are all inspected.
+		# Re-activate repeatedly downrange (past the Z>-10m spawn safe zone) so all rows are inspected.
 		for _iteration in range(30):
-			chunk.activate(Vector3.ZERO)
+			chunk.activate(Vector3(0.0, 0.0, -30.0))
 			await get_tree().process_frame
 			_assert_chunk_layout(chunk, path)
 

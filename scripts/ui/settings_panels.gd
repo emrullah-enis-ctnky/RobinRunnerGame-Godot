@@ -185,6 +185,8 @@ func handle_input(event: InputEvent) -> bool:
 
 ## Updates all labels and button texts to match the active language.
 func refresh_texts() -> void:
+	if not is_instance_valid(settings_card):
+		return
 	settings_card.title_text = _t("title_settings")
 	display_card.title_text = _t("title_display")
 	language_card.title_text = _t("title_language")
@@ -451,7 +453,7 @@ func _populate_controls(card: Control) -> void:
 
 
 func _rebuild_controls_rows() -> void:
-	if _controls_rows_root == null:
+	if not is_instance_valid(_controls_rows_root):
 		return
 	for child in _controls_rows_root.get_children():
 		child.queue_free()
@@ -519,6 +521,8 @@ func _stop_capture() -> void:
 
 
 func _sync_audio_controls() -> void:
+	if not is_instance_valid(settings_card):
+		return
 	var sm: Node = _settings()
 	if sm == null:
 		return
