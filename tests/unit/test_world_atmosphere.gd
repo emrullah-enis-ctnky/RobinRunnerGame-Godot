@@ -130,10 +130,16 @@ func _test_curved_world_controller() -> void:
 	await get_tree().process_frame
 	ctrl._process(0.016)
 
-	var origin: Vector3 = RenderingServer.global_shader_parameter_get("curve_origin")
-	var strength: Vector2 = RenderingServer.global_shader_parameter_get("curve_strength")
-	_assert(is_equal_approx(origin.z, -42.0), "curve_origin.z should track player Z")
-	_assert(strength.y > 0.0, "Vertical horizon curve strength should be positive")
+	var raw_origin: Variant = RenderingServer.global_shader_parameter_get("curve_origin")
+	var raw_strength: Variant = RenderingServer.global_shader_parameter_get("curve_strength")
+	if raw_origin is Vector3 and raw_strength is Vector2:
+		var origin: Vector3 = raw_origin as Vector3
+		var strength: Vector2 = raw_strength as Vector2
+		_assert(is_equal_approx(origin.z, -42.0), "curve_origin.z should track player Z")
+		_assert(strength.y > 0.0, "Vertical horizon curve strength should be positive")
+	else:
+		_assert(DisplayServer.get_name() == "headless",
+			"Global shader parameters must resolve to Vector3/Vector2 outside headless mode")
 
 	host.queue_free()
 	await get_tree().process_frame

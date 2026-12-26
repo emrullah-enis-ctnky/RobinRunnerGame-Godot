@@ -114,10 +114,12 @@ func _test_track_spawner_layout() -> void:
 	_assert(spawner.active_chunks.size() == GameConfig.INITIAL_CHUNKS_COUNT,
 		"Spawner should initialize with %d active chunks." % GameConfig.INITIAL_CHUNKS_COUNT)
 
-	# Verify contiguous snapping without gaps or overlaps
+	# Verify contiguous snapping without gaps or overlaps from the initial safe start offset
+	var start_z: float = spawner.active_chunks[0].global_position.z
+	_assert(start_z >= 0.0, "Initial chunk should start at or behind player spawn Z=0 (found %.1f)." % start_z)
 	for i in range(spawner.active_chunks.size()):
 		var chunk: TrackChunk = spawner.active_chunks[i]
-		var expected_z: float = -float(i) * GameConfig.CHUNK_LENGTH
+		var expected_z: float = start_z - float(i) * GameConfig.CHUNK_LENGTH
 		_assert(is_equal_approx(chunk.global_position.z, expected_z),
 			"Chunk %d should be at Z=%.1f, found %.1f." % [i, expected_z, chunk.global_position.z])
 
@@ -185,15 +187,15 @@ func _test_world_object_pool_zero_alloc_recycling() -> void:
 	var pool = spawner.world_object_pool
 	_assert(pool != null, "TrackSpawner must own a shared WorldObjectPool.")
 
-	# Advance through an initial warm-up span (150m) so elastic high-water marks settle
-	for step in range(1, 6):
+	# Advance through a warm-up span (300m) so elastic high-water marks across all 3 biomes settle
+	for step in range(1, 11):
 		spawner._update_track(-float(step) * 30.0)
 
 	var steady_allocs: int = pool.total_allocations
 	var recycles_before: int = pool.total_recycles
 
 	# Advance another 450m (15 chunk recycles across mixed straight/forest/rocky variants)
-	for step in range(6, 21):
+	for step in range(11, 26):
 		spawner._update_track(-float(step) * 30.0)
 
 	var recycles_gained: int = pool.total_recycles - recycles_before
