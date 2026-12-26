@@ -1,0 +1,63 @@
+name: CI - Unit Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8-stable"
+
+jobs:
+  unit-tests:
+    name: Headless Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot Binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: /tmp/godot-bin
+          key: godot-linux-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          mkdir -p /tmp/godot-bin
+          GODOT_BIN="/tmp/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64"
+          if [ ! -f "$GODOT_BIN" ]; then
+            curl -fSL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+            unzip -q -o /tmp/godot.zip -d /tmp/godot-bin
+            rm -f /tmp/godot.zip
+          fi
+          chmod +x "$GODOT_BIN"
+          sudo ln -sf "$GODOT_BIN" /usr/local/bin/godot
+          godot --version
+
+      - name: Import Project Resources
+        run: |
+          godot --headless --path . --import --quit || true
+
+      - name: Run Unit Test Suites
+        run: |
+          set -euo pipefail
+          FAILED=0
+          for scene in tests/unit/*.tscn; do
+            echo "========================================"
+            echo "Running: $scene"
+            echo "========================================"
+            if ! godot --headless --path . "res://${scene}"; then
+              echo "::error::Unit test failed: $scene"
+              FAILED=1
+            fi
+          done
+          exit $FAILED

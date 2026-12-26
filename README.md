@@ -1,8 +1,14 @@
+<p align="center">
+  <b>🇬🇧 English</b> •
+  <a href="README.tr.md">🇹🇷 Türkçe</a> •
+  <a href="README.de.md">🇩🇪 Deutsch</a>
+</p>
+
 # RobinRunner
 
 [![Engine](https://img.shields.io/badge/Engine-Godot%204.x-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 [![Renderer](https://img.shields.io/badge/Renderer-GL%20Compatibility-green)](https://docs.godotengine.org)
-[![Platform](https://img.shields.io/badge/Platform-Desktop%20%7C%20Web-orange)](https://godotengine.org)
+[![Platform](https://img.shields.io/badge/Platform-Desktop%20%7C%20Web%20%7C%20Android-orange)](https://godotengine.org)
 [![Play Online](https://img.shields.io/badge/Play%20Online-GitHub%20Pages-2ea44f?logo=githubpages&logoColor=white)](https://emrullah-enis-ctnky.github.io/RobinRunnerGame-Godot/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -179,6 +185,25 @@ godot --headless res://tests/unit/test_audio_manager.tscn
 godot --headless res://tests/unit/test_vfx_particles.tscn
 godot --headless res://tests/unit/test_mobile_controls.tscn
 ```
+
+---
+
+## Automated Builds & Releases (GitHub Actions)
+
+The repository includes two GitHub Actions workflows under `.github/workflows/`:
+
+- **`ci-tests.yml` (`CI - Unit Tests`)**: Automatically runs all 12 headless unit test suites on every push and pull request targeting `main`.
+- **`release.yml` (`Build & Release`)**: Triggered automatically when pushing a version tag (`v*`, e.g. `git tag v1.0.0 && git push origin v1.0.0`) or manually from the **Actions** tab (`workflow_dispatch`). It runs unit tests, builds **Linux**, **Windows**, **Web**, and **Android (APK)** headlessly, publishes the Web build to `gh-pages`, and creates a **GitHub Release** with all platform artifacts attached.
+
+### Optional Android Release Signing (GitHub Secrets)
+
+By default, when no signing secrets are configured, `release.yml` builds a **Debug APK** (`RobinRunner-Android-debug.apk`) using a temporary debug keystore so your private release keystore never leaves your machine. To enable signed **Release APKs** (`RobinRunner-Android-release.apk`) later, add these three encrypted secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret Name | Value |
+| :--- | :--- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded `.keystore` / `.jks` file (`base64 -w 0 release.keystore`) |
+| `ANDROID_KEYSTORE_USER` | Key alias inside the keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 
 ---
 
