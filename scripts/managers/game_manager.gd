@@ -46,6 +46,7 @@ func start_game() -> void:
 	reset_game()
 	current_state = GameState.PLAYING
 	EventBus.game_started.emit()
+	_notify_web_portal_event({"type": "robinrunner:run_started"})
 
 
 ## Pauses the active game session.
@@ -72,6 +73,26 @@ func trigger_game_over() -> void:
 	if score > high_score:
 		high_score = score
 	EventBus.game_over.emit(score, distance_traveled)
+	var coins: int = 0
+	if has_node("/root/ScoreManager"):
+		coins = get_node("/root/ScoreManager").coins_collected
+	_notify_web_portal_event({
+		"type": "robinrunner:run_complete",
+		"score": score,
+		"distance": snappedf(distance_traveled, 0.1),
+		"coins": coins,
+		"high_score": high_score
+	})
+
+
+## Posts structured run lifecycle events to the parent web dashboard on HTML5 exports.
+func _notify_web_portal_event(payload: Dictionary) -> void:
+	if not OS.has_feature("web"):
+		return
+	var json_payload: String = JSON.stringify(payload)
+	JavaScriptBridge.eval(
+		"if (window.parent && window.parent !== window) { window.parent.postMessage(%s, window.location.origin); }" % json_payload
+	)
 
 
 ## Restarts the game loop cleanly.

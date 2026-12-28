@@ -1,0 +1,88 @@
+name: Deploy Web Portal & Game
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'web/**'
+      - 'docs/media/**'
+      - 'scripts/managers/game_manager.gd'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-web-pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  GODOT_TEMPLATE_DIR: "4.8.stable"
+  EXPORT_NAME: "RobinRunner"
+
+jobs:
+  deploy-web:
+    name: Build HTML5 & Deploy Portal to GitHub Pages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot Binary & Export Templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-bin
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-full-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot & Export Templates
+        run: |
+          mkdir -p /tmp/godot-bin
+          GODOT_BIN="/tmp/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64"
+          if [ ! -f "$GODOT_BIN" ]; then
+            curl -fSL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+            unzip -q -o /tmp/godot.zip -d /tmp/godot-bin
+            rm -f /tmp/godot.zip
+          fi
+          chmod +x "$GODOT_BIN"
+          sudo ln -sf "$GODOT_BIN" /usr/local/bin/godot
+
+          TEMPLATE_PATH="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          if [ ! -d "$TEMPLATE_PATH" ] || [ -z "$(ls -A "$TEMPLATE_PATH" 2>/dev/null)" ]; then
+            mkdir -p "$TEMPLATE_PATH"
+            curl -fSL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
+            unzip -q -o /tmp/templates.tpz -d /tmp/templates_extract
+            mv /tmp/templates_extract/templates/* "$TEMPLATE_PATH/"
+            rm -rf /tmp/templates.tpz /tmp/templates_extract
+          fi
+          godot --version
+
+      - name: Import Project Resources
+        run: |
+          godot --headless --path . --import --quit || true
+
+      - name: Export Godot Web Build (HTML5)
+        run: |
+          mkdir -p site/play
+          godot --headless --path . --export-release "Web" "site/play/${EXPORT_NAME}.html"
+          mv "site/play/${EXPORT_NAME}.html" "site/play/index.html"
+
+      - name: Assemble Portal & Media Bundle
+        run: |
+          mkdir -p site/media
+          cp -r web/* site/
+          cp docs/media/*.png docs/media/*.gif site/media/ 2>/dev/null || true
+          touch site/.nojekyll
+
+      - name: Publish to gh-pages Branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
+          enable_jekyll: false
+          commit_message: "deploy(web): publish Forest-Explorer portal & HTML5 build"

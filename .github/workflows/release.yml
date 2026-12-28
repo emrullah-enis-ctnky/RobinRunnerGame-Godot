@@ -296,26 +296,36 @@ jobs:
           if-no-files-found: error
 
   deploy-pages:
-    name: Deploy Web Build to GitHub Pages
+    name: Deploy Web Portal & Game to GitHub Pages
     needs: build-desktop-web
     if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.deploy_pages) }}
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download Web Build
+      - name: Checkout Repository (Web Portal & Media)
+        uses: actions/checkout@v4
+
+      - name: Download Godot Web Build
         uses: actions/download-artifact@v4
         with:
           name: web-pages-bundle
-          path: web-pages
+          path: site/play
+
+      - name: Assemble Portal & Game Site Bundle
+        run: |
+          mkdir -p site/media
+          cp -r web/* site/
+          cp docs/media/*.png docs/media/*.gif site/media/ 2>/dev/null || true
+          touch site/.nojekyll
 
       - name: Publish to gh-pages Branch
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./web-pages
+          publish_dir: ./site
           publish_branch: gh-pages
           enable_jekyll: false
-          commit_message: "deploy(web): publish HTML5 build (${{ github.ref_name }})"
+          commit_message: "deploy(web): publish portal & HTML5 build (${{ github.ref_name }})"
 
   release:
     name: Publish GitHub Release
