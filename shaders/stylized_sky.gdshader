@@ -55,6 +55,12 @@ void sky() {
 	vec3 dir = normalize(EYEDIR);
 	float y = dir.y;
 
+	// Fast path for radiance cubemap passes: skip procedural clouds, stars, and solar discs
+	if (AT_CUBEMAP_PASS) {
+		COLOR = mix(ground_horizon_color, sky_horizon_color, clamp(y * 0.5 + 0.5, 0.0, 1.0));
+		return;
+	}
+
 	// Base sky & ground gradient
 	vec3 col;
 	if (y >= 0.0) {

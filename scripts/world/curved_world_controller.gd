@@ -67,8 +67,10 @@ static func apply_to_tree(root: Node) -> void:
 		apply_to_tree(child)
 
 
-## Returns the frustum cull margin needed for bent meshes (tighter on native mobile to cull sooner).
+## Returns the frustum cull margin needed for bent meshes (tighter on Web/mobile to cull sooner).
 static func get_cull_margin() -> float:
+	if OS.has_feature("web"):
+		return 20.0
 	return 24.0 if GameConfig.is_native_mobile() else 80.0
 
 

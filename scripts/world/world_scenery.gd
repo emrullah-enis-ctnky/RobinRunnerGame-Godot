@@ -45,8 +45,9 @@ func _build_horizon_backdrop() -> void:
 
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(380.0, 380.0)
-	floor_mesh.subdivide_width = 12
-	floor_mesh.subdivide_depth = 12
+	var floor_subdiv: int = 6 if OS.has_feature("web") else 12
+	floor_mesh.subdivide_width = floor_subdiv
+	floor_mesh.subdivide_depth = floor_subdiv
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_color = Color(0.18, 0.34, 0.16)
 	floor_mat.roughness = 0.95

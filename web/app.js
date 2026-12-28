@@ -181,7 +181,7 @@
       return;
     }
     els.gameStage.hidden = false;
-    document.body.style.overflow = 'hidden';
+    document.body.classList.add('in-game');
     els.gameLoading.hidden = false;
 
     const existing = els.gameFrameWrap.querySelector('iframe');
@@ -206,7 +206,7 @@
     const existing = els.gameFrameWrap.querySelector('iframe');
     if (existing) existing.remove();
     els.gameStage.hidden = true;
-    document.body.style.overflow = '';
+    document.body.classList.remove('in-game');
     renderDashboard();
   }
 
