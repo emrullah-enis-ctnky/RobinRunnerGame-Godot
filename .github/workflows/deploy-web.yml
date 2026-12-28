@@ -75,6 +75,8 @@ jobs:
         run: |
           mkdir -p site/media
           cp -r web/* site/
+          ASSET_VER="${GITHUB_SHA:0:8}"
+          sed -i -E "s/\?v=[A-Za-z0-9._-]+/?v=${ASSET_VER}/g" site/index.html
           cp docs/media/*.png docs/media/*.gif site/media/ 2>/dev/null || true
           touch site/.nojekyll
 
