@@ -34,6 +34,7 @@ func _ready() -> void:
 			sun.shadow_enabled = false
 		if track_spawner != null:
 			track_spawner.initial_chunk_count = 4
+		_apply_web_performance_profile()
 	elif GameConfig.is_native_mobile():
 		# Keep crisp real-time shadows close to the runner while culling distant shadow cost
 		if sun != null:
@@ -44,6 +45,29 @@ func _ready() -> void:
 	if has_node("/root/GameManager"):
 		var gm: Node = get_node("/root/GameManager")
 		gm.reset_game()
+
+
+## Configures WebGL2-friendly 3D resolution scaling, camera clipping, and physics step cap on HTML5.
+func _apply_web_performance_profile() -> void:
+	Engine.max_physics_steps_per_frame = 4
+	if camera is Camera3D:
+		(camera as Camera3D).far = 145.0
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		_update_web_3d_scale()
+		if not vp.size_changed.is_connected(_update_web_3d_scale):
+			vp.size_changed.connect(_update_web_3d_scale)
+
+
+## Caps internal 3D render height near 680p on high-DPI web viewports while keeping 2D UI razor-sharp.
+func _update_web_3d_scale() -> void:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var fb_h: float = maxf(float(DisplayServer.window_get_size().y), 1.0)
+	var target_scale: float = clampf(680.0 / fb_h, 0.50, 0.85)
+	vp.scaling_3d_scale = target_scale
 
 
 ## Resizes the Godot editor playtest window into a portrait mobile aspect ratio.

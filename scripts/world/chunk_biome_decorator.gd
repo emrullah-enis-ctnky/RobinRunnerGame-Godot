@@ -103,9 +103,10 @@ func _on_chunk_activated() -> void:
 ## Forest biome: lush mossy banks, dense multi-layer woods, trail-edge bushes, and leaning canopies.
 func _build_forest_biome() -> void:
 	_show_full_banks(_mat_forest_bank)
-	var bush_count: int = 4 if _is_web else (5 if _is_native_mobile else 10)
-	var fg_count: int = 4 if _is_web else (5 if _is_native_mobile else 8)
-	var bg_count: int = 4 if _is_web else (5 if _is_native_mobile else 10)
+	var bush_count: int = 2 if _is_web else (5 if _is_native_mobile else 10)
+	var fg_count: int = 3 if _is_web else (5 if _is_native_mobile else 8)
+	var bg_count: int = 2 if _is_web else (5 if _is_native_mobile else 10)
+	var web_scale_boost: float = 1.14 if _is_web else 1.0
 
 	for side in [-1.0, 1.0]:
 		# Trail-edge undergrowth & grass tufts hugging the path
@@ -121,7 +122,7 @@ func _build_forest_biome() -> void:
 			var scene: PackedScene = TREE_HIGH_SCENE if f % 2 == 0 else TREE_SCENE
 			var dist_x: float = _rng.randf_range(4.4, 8.8)
 			var pos := Vector3(side * dist_x, -0.08, -float(f) * (CHUNK_LEN / float(fg_count)) - _rng.randf_range(0.5, 2.4))
-			var scl: Vector3 = Vector3.ONE * _rng.randf_range(2.6, 4.2)
+			var scl: Vector3 = Vector3.ONE * _rng.randf_range(2.6, 4.2) * web_scale_boost
 			var rot := Vector3(0.0, _rng.randf_range(0.0, TAU), 0.0)
 			if dist_x < 6.4 and f % 3 == 0:
 				scl = Vector3.ONE * _rng.randf_range(4.0, 4.8)
@@ -143,10 +144,10 @@ func _build_forest_biome() -> void:
 ## Rocky biome: canyon earth banks, dense stacked rock cliffs, trailside stones, and canyon gate.
 func _build_rocky_biome() -> void:
 	_show_full_banks(_mat_rocky_bank)
-	var cliff_count: int = 4 if _is_web else (5 if _is_native_mobile else 8)
+	var cliff_count: int = 2 if _is_web else (5 if _is_native_mobile else 8)
 	var ridge_count: int = 2 if _is_web else (3 if _is_native_mobile else 5)
-	var stone_count: int = 3 if _is_web else (4 if _is_native_mobile else 6)
-	var pine_count: int = 2 if _is_web else (3 if _is_native_mobile else 5)
+	var stone_count: int = 2 if _is_web else (4 if _is_native_mobile else 6)
+	var pine_count: int = 1 if _is_web else (3 if _is_native_mobile else 5)
 
 	for side in [-1.0, 1.0]:
 		# Continuous canyon cliff walls close to the trail
@@ -185,8 +186,8 @@ func _build_rocky_biome() -> void:
 ## Straight clearing biome: lush meadow banks, archer camp tents, wooden outpost, fences & treeline.
 func _build_meadow_camp_biome() -> void:
 	_show_full_banks(_mat_meadow_bank)
-	var bush_count: int = 3 if _is_web else (5 if _is_native_mobile else 8)
-	var tree_count: int = 5 if _is_web else (6 if _is_native_mobile else 11)
+	var bush_count: int = 2 if _is_web else (5 if _is_native_mobile else 8)
+	var tree_count: int = 3 if _is_web else (6 if _is_native_mobile else 11)
 
 	var camp_side: float = -1.0 if _rng.randf() < 0.5 else 1.0
 	# Archer camp tents on one side
@@ -226,11 +227,12 @@ func _build_meadow_camp_biome() -> void:
 ## Stream-bridge crossing: splits the banks around a shimmering woodland creek beneath the track.
 func _build_stream_bridge_chunk() -> void:
 	_show_bridge_banks_and_water()
-	var boulder_count: int = 2 if (_is_web or _is_native_mobile) else 3
-	var tree_count: int = 3 if (_is_web or _is_native_mobile) else 4
+	var boulder_count: int = 1 if _is_web else (2 if _is_native_mobile else 3)
+	var tree_count: int = 2 if _is_web else (3 if _is_native_mobile else 4)
+	var fence_positions: Array[float] = [-11.5, -18.5] if _is_web else [-10.5, -13.5, -16.5, -19.5]
 
 	for side in [-1.0, 1.0]:
-		for z_pos in [-10.5, -13.5, -16.5, -19.5]:
+		for z_pos in fence_positions:
 			_place_prop(FENCE_SCENE, Vector3(side * 3.45, 0.12, z_pos), Vector3(0.0, PI * 0.5, 0.0), Vector3(1.5, 1.4, 1.2))
 
 		for bank_z in [-7.8, -22.2]:

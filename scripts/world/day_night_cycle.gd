@@ -18,6 +18,8 @@ var _world_env: WorldEnvironment
 var _sun_light: DirectionalLight3D
 var _sky_mat: ShaderMaterial
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _is_web: bool = false
+var _web_update_accum: float = 0.0
 
 # Keyframe palettes across 24 hours: [hour, sky_top, sky_horizon, ground_horizon, ground_bottom, cloud, light_col, light_energy, ambient_col, ambient_energy, stars]
 const KEYFRAMES: Array = [
@@ -35,6 +37,7 @@ const KEYFRAMES: Array = [
 ## Binds the stylized sky shader, picks a random starting hour, and listens for restarts.
 func _ready() -> void:
 	_rng.randomize()
+	_is_web = OS.has_feature("web")
 	_world_env = get_node_or_null(environment_path) as WorldEnvironment
 	_sun_light = get_node_or_null(sun_light_path) as DirectionalLight3D
 	_setup_sky_material()
@@ -58,6 +61,12 @@ func _process(delta: float) -> void:
 			return
 
 	time_of_day = fposmod(time_of_day + (24.0 / day_duration_seconds) * delta, 24.0)
+	if _is_web:
+		# Throttle WebGL2 sky/fog uniform updates to ~4 Hz (visually identical across a 180s cycle)
+		_web_update_accum += delta
+		if _web_update_accum < 0.25:
+			return
+		_web_update_accum = 0.0
 	apply_time(time_of_day)
 
 
@@ -111,8 +120,8 @@ func apply_time(hour: float) -> void:
 		env.fog_light_color = (sample["sky_horizon"] as Color).lerp(sample["ground_horizon"] as Color, 0.25)
 		env.fog_light_energy = 1.0
 		env.fog_density = 0.01
-		env.fog_depth_begin = 42.0
-		env.fog_depth_end = 135.0
+		env.fog_depth_begin = 34.0 if _is_web else 42.0
+		env.fog_depth_end = 112.0 if _is_web else 135.0
 		env.fog_sky_affect = 0.35
 
 
@@ -132,8 +141,14 @@ func _setup_sky_material() -> void:
 		env.sky = Sky.new()
 	_sky_mat = ShaderMaterial.new()
 	_sky_mat.shader = SKY_SHADER
-	_sky_mat.set_shader_parameter("low_quality", OS.has_feature("web") or GameConfig.is_native_mobile())
+	_sky_mat.set_shader_parameter("low_quality", _is_web or GameConfig.is_native_mobile())
 	env.sky.sky_material = _sky_mat
+	if _is_web:
+		# Prevent WebGL2 from rebaking a 6-face radiance cubemap every frame
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+		env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+		env.sky.radiance_size = Sky.RADIANCE_SIZE_32
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 
 
 func _sample_palette(hour: float) -> Dictionary:

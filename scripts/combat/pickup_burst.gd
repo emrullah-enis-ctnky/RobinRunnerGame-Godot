@@ -9,6 +9,11 @@ const FLAME_COLOR: Color = Color(1.0, 0.52, 0.12)
 
 const SPARK_SIZE: Vector2 = Vector2(0.16, 0.16)
 
+# Shared cached particle resources to eliminate per-pickup WebGL2 shader/texture stalls
+static var _cached_process: ParticleProcessMaterial
+static var _cached_spark_tex: GradientTexture2D
+static var _cached_quads: Dictionary = {}
+
 
 ## Spawns the burst at a world position and frees it once the sparks burn out.
 static func spawn(parent: Node, world_position: Vector3, color: Color) -> GPUParticles3D:
@@ -19,7 +24,7 @@ static func spawn(parent: Node, world_position: Vector3, color: Color) -> GPUPar
 	fx.name = "PickupBurst"
 	fx.add_to_group("pickup_burst")
 	fx.one_shot = true
-	fx.amount = 28
+	fx.amount = 10 if OS.has_feature("web") else 28
 	fx.lifetime = LIFETIME
 	fx.explosiveness = 1.0
 	fx.local_coords = false
@@ -40,8 +45,10 @@ static func spawn(parent: Node, world_position: Vector3, color: Color) -> GPUPar
 	return fx
 
 
-## Configures an upward, quickly fading spray of sparks.
+## Configures an upward, quickly fading spray of sparks (cached across all bursts).
 static func _spark_process() -> ParticleProcessMaterial:
+	if _cached_process != null:
+		return _cached_process
 	var process := ParticleProcessMaterial.new()
 	process.direction = Vector3.UP
 	process.spread = 75.0
@@ -60,7 +67,8 @@ static func _spark_process() -> ParticleProcessMaterial:
 	process.angular_velocity_max = 240.0
 	process.scale_curve = _scale_curve()
 	process.color_ramp = _color_ramp()
-	return process
+	_cached_process = process
+	return _cached_process
 
 
 ## Shrinks each spark away so the burst reads as a quick flash.
@@ -90,8 +98,11 @@ static func _color_ramp() -> GradientTexture1D:
 	return texture
 
 
-## Builds one additive, camera-facing spark quad in the pickup color.
+## Builds one additive, camera-facing spark quad in the pickup color (cached per color).
 static func _spark_quad(color: Color) -> QuadMesh:
+	var key: String = color.to_html(true)
+	if _cached_quads.has(key):
+		return _cached_quads[key] as QuadMesh
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -105,11 +116,14 @@ static func _spark_quad(color: Color) -> QuadMesh:
 	var quad := QuadMesh.new()
 	quad.size = SPARK_SIZE
 	quad.material = material
+	_cached_quads[key] = quad
 	return quad
 
 
-## Generates the soft round spark silhouette without external textures.
+## Generates the soft round spark silhouette without external textures (cached once).
 static func _spark_texture() -> GradientTexture2D:
+	if _cached_spark_tex != null:
+		return _cached_spark_tex
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
 	gradient.colors = PackedColorArray([
@@ -125,4 +139,5 @@ static func _spark_texture() -> GradientTexture2D:
 	texture.fill = GradientTexture2D.FILL_RADIAL
 	texture.fill_from = Vector2(0.5, 0.5)
 	texture.fill_to = Vector2(1.0, 0.5)
-	return texture
+	_cached_spark_tex = texture
+	return _cached_spark_tex

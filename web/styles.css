@@ -756,6 +756,16 @@ kbd {
   color: var(--text-muted);
 }
 
+body.in-game {
+  overflow: hidden;
+}
+
+body.in-game .forest-backdrop,
+body.in-game .top-nav,
+body.in-game .portal-shell {
+  display: none;
+}
+
 /* ---- Embedded Game Stage ---- */
 .game-stage {
   position: fixed;

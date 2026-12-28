@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, skip_vertex_transform;
 
 global uniform vec3 curve_origin;
 global uniform vec2 curve_strength;
@@ -37,7 +37,8 @@ void vertex() {
 	float d2 = dz * dz;
 	world_pos.x += d2 * curve_strength.x;
 	world_pos.y -= d2 * curve_strength.y;
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(world_pos, 1.0)).xyz;
+	VERTEX = (VIEW_MATRIX * vec4(world_pos, 1.0)).xyz;
+	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
