@@ -1,220 +1,395 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>RobinRunner</title>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RobinRunner — Forest Archer Endless Runner</title>
+  <meta name="description" content="Sprint as a forest archer in RobinRunner — stylized 3D endless runner with active archery combat, star-coin combos, and a dynamic 24-hour world." />
+  <meta property="og:title" content="RobinRunner — Forest Archer Endless Runner" />
+  <meta property="og:description" content="Play RobinRunner in your browser or download for Linux, Windows, and Android." />
+  <meta property="og:image" content="media/gameplay.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235C3D36'/%3E%3Crect x='5' y='5' width='54' height='50' rx='10' fill='%23F4E2D7'/%3E%3Ccircle cx='32' cy='30' r='16' fill='%2361C924' stroke='%2338800F' stroke-width='3'/%3E%3Cpolygon points='28,22 42,30 28,38' fill='%23FFFBF5'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Atmospheric Forest Backdrop -->
+  <div class="forest-backdrop" aria-hidden="true">
+    <div class="sunbeam"></div>
+    <div class="firefly f1"></div>
+    <div class="firefly f2"></div>
+    <div class="firefly f3"></div>
+    <div class="firefly f4"></div>
+    <div class="firefly f5"></div>
+    <svg class="forest-silhouette" viewBox="0 0 1440 220" preserveAspectRatio="none">
+      <path fill="#173822" d="M0,220 L0,160 L45,115 L85,158 L135,92 L185,152 L245,105 L290,155 L350,80 L410,148 L475,110 L530,162 L600,88 L665,150 L725,102 L790,158 L860,76 L925,148 L995,112 L1060,160 L1130,85 L1195,152 L1265,98 L1335,156 L1395,108 L1440,145 L1440,220 Z" />
+      <path fill="#0F2617" d="M0,220 L0,182 L65,142 L120,185 L195,132 L255,180 L330,144 L395,188 L470,128 L545,182 L620,145 L695,186 L775,134 L850,184 L930,140 L1005,188 L1085,130 L1165,182 L1245,142 L1320,186 L1390,138 L1440,175 L1440,220 Z" />
+    </svg>
+  </div>
 
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
+  <!-- Top Wooden HUD Navigation Bar -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <a href="#top" class="brand-pill" aria-label="RobinRunner Home">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28">
+            <circle cx="18" cy="18" r="16" fill="#FFB524" stroke="#422B24" stroke-width="2.5" />
+            <path d="M11,25 C11,15 17,9 26,9" fill="none" stroke="#5C3D36" stroke-width="3" stroke-linecap="round" />
+            <line x1="11" y1="25" x2="26" y2="9" stroke="#FFFBF5" stroke-width="1.6" />
+            <line x1="13" y1="23" x2="27" y2="9" stroke="#29853D" stroke-width="2.4" stroke-linecap="round" />
+            <polygon points="28,8 22,9 27,14" fill="#DB2952" />
+          </svg>
+        </span>
+        <span class="brand-title">ROBIN RUNNER</span>
+      </a>
 
-#canvas {
-	display: block;
-}
+      <div class="top-bar-actions">
+        <button type="button" id="archer-profile-btn" class="hud-pill-btn archer-pill" title="Change Archer Name">
+          <span class="archer-avatar" aria-hidden="true">🏹</span>
+          <span class="archer-pill-text">
+            <span id="nav-username" class="archer-name">Archer</span>
+            <span id="nav-rank" class="archer-rank">Woodland Novice</span>
+          </span>
+          <span class="edit-hint" aria-hidden="true">✎</span>
+        </button>
 
-#canvas:focus {
-	outline: none;
-}
+        <button type="button" id="nav-play-btn" class="btn btn-primary btn-sm" data-i18n="nav_play">PLAY</button>
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
+        <div class="lang-switcher" role="group" aria-label="Language selector">
+          <button type="button" class="lang-btn" data-lang="en" title="English">🇬🇧 EN</button>
+          <button type="button" class="lang-btn" data-lang="tr" title="Türkçe">🇹🇷 TR</button>
+          <button type="button" class="lang-btn" data-lang="de" title="Deutsch">🇩🇪 DE</button>
+        </div>
+      </div>
+    </div>
+  </header>
 
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
+  <!-- Main Content Container -->
+  <main id="top" class="page-container">
+    <!-- Hero Notebook Card -->
+    <section class="notebook-card hero-card">
+      <div class="notebook-leaves" aria-hidden="true">
+        <svg class="leaf leaf-left-1" viewBox="0 0 80 48"><path d="M78,26 C52,4 22,4 2,24 C22,44 52,44 78,26 Z" fill="#29853D"/><path d="M76,26 C52,10 24,10 6,24 C26,34 52,36 76,26 Z" fill="#4AB359"/><path d="M72,26 Q40,22 10,24" fill="none" stroke="rgba(112,209,117,0.7)" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="leaf leaf-left-2" viewBox="0 0 80 48"><path d="M78,26 C52,4 22,4 2,24 C22,44 52,44 78,26 Z" fill="#29853D"/><path d="M76,26 C52,10 24,10 6,24 C26,34 52,36 76,26 Z" fill="#4AB359"/></svg>
+        <svg class="leaf leaf-right-1" viewBox="0 0 80 48"><path d="M2,26 C28,4 58,4 78,24 C58,44 28,44 2,26 Z" fill="#29853D"/><path d="M4,26 C28,10 56,10 74,24 C54,34 28,36 4,26 Z" fill="#4AB359"/><path d="M8,26 Q40,22 70,24" fill="none" stroke="rgba(112,209,117,0.7)" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="leaf leaf-right-2" viewBox="0 0 80 48"><path d="M2,26 C28,4 58,4 78,24 C58,44 28,44 2,26 Z" fill="#29853D"/><path d="M4,26 C28,10 56,10 74,24 C54,34 28,36 4,26 Z" fill="#4AB359"/></svg>
+      </div>
+      <div class="notebook-rings" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="bookmark-ribbon" aria-hidden="true"></div>
 
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
+      <div class="notebook-header-banner">
+        <h1 class="outlined-title" data-i18n="hero_banner">ARCHER'S CAMP DASHBOARD</h1>
+      </div>
 
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
+      <div class="hero-grid">
+        <div class="hero-info">
+          <div class="greeting-badge">
+            <span data-i18n="hero_greeting_prefix">Welcome back,</span>
+            <strong id="hero-username">Archer</strong>!
+          </div>
+          <p class="hero-subtitle" data-i18n="hero_subtitle">
+            Sprint through woodland trails, gather flame &amp; normal arrows, burn down barriers, and chain star-coin combos under a dynamic 24-hour sky.
+          </p>
 
-#status-splash.show-image--false {
-	display: none;
-}
+          <!-- Archer Rank Progress -->
+          <div class="rank-progress-box">
+            <div class="rank-progress-head">
+              <span class="rank-badge-label">
+                <span aria-hidden="true">🎖️</span>
+                <span id="hero-rank-name">Woodland Novice</span>
+              </span>
+              <span id="hero-rank-next" class="rank-next-text">Next: Forest Scout (500 pts)</span>
+            </div>
+            <div class="rank-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="hero-rank-fill" class="rank-fill" style="width: 0%;"></div>
+            </div>
+          </div>
 
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
+          <div class="hero-cta-row">
+            <button type="button" id="hero-play-btn" class="btn btn-primary btn-lg">
+              <span class="btn-icon" aria-hidden="true">▶</span>
+              <span data-i18n="btn_play_browser">PLAY IN BROWSER</span>
+            </button>
+            <a href="#downloads" class="btn btn-secondary btn-lg">
+              <span class="btn-icon" aria-hidden="true">⬇</span>
+              <span data-i18n="btn_downloads">DOWNLOADS</span>
+            </a>
+          </div>
+        </div>
 
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
+        <div class="hero-preview">
+          <div class="wood-media-frame">
+            <img id="hero-gameplay-img" src="media/gameplay.gif" alt="RobinRunner 3D Forest Gameplay Preview" onerror="this.onerror=null; this.src='media/gameplay.png';" />
+            <button type="button" id="preview-play-btn" class="play-circle-overlay" aria-label="Launch RobinRunner">
+              <span class="play-triangle"></span>
+            </button>
+            <span class="version-chip" id="hero-version-chip">v0.2.0</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
-#status-progress, #status-notice {
-	display: none;
-}
+    <!-- 4 Wooden HUD Stat Pills -->
+    <section class="stats-grid" aria-label="Personal Statistics">
+      <div class="hud-stat-pill">
+        <div class="hud-stat-icon" aria-hidden="true">🏆</div>
+        <div class="hud-stat-body">
+          <span class="hud-stat-label" data-i18n="stat_best_score">BEST SCORE</span>
+          <span id="stat-best-score" class="hud-stat-value">0</span>
+        </div>
+      </div>
 
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
+      <div class="hud-stat-pill">
+        <div class="hud-stat-icon" aria-hidden="true">🧭</div>
+        <div class="hud-stat-body">
+          <span class="hud-stat-label" data-i18n="stat_best_distance">BEST DISTANCE</span>
+          <span id="stat-best-distance" class="hud-stat-value">0m</span>
+        </div>
+      </div>
 
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="RobinRunner.icon.png" />
-<link rel="apple-touch-icon" href="RobinRunner.apple-touch-icon.png"/>
+      <div class="hud-stat-pill">
+        <div class="hud-stat-icon" aria-hidden="true">⭐</div>
+        <div class="hud-stat-body">
+          <span class="hud-stat-label" data-i18n="stat_total_coins">TOTAL COINS</span>
+          <span id="stat-total-coins" class="hud-stat-value">0</span>
+        </div>
+      </div>
 
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
+      <div class="hud-stat-pill">
+        <div class="hud-stat-icon" aria-hidden="true">🔥</div>
+        <div class="hud-stat-body">
+          <span class="hud-stat-label" data-i18n="stat_total_runs">TOTAL RUNS</span>
+          <span id="stat-total-runs" class="hud-stat-value">0</span>
+        </div>
+      </div>
+    </section>
 
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
+    <!-- Dashboard Lower 2-Column Section: Score Ledger + Field Guide -->
+    <section class="dashboard-grid">
+      <!-- Trail Ledger (Personal Scoreboard & History) -->
+      <article class="notebook-card ledger-card">
+        <div class="notebook-rings small-rings" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="notebook-header-banner">
+          <h2 class="outlined-title" data-i18n="ledger_title">TRAIL LEDGER &amp; SCORES</h2>
+        </div>
 
-		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="RobinRunner.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
-		</div>
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="top" role="tab" aria-selected="true" data-i18n="tab_top_scores">🏆 Top Scores</button>
+          <button type="button" class="tab-btn" data-tab="recent" role="tab" aria-selected="false" data-i18n="tab_recent_runs">📜 Recent Runs</button>
+          <button type="button" class="tab-btn" data-tab="global" role="tab" aria-selected="false" data-i18n="tab_global">🌍 Global</button>
+        </div>
 
-		<script src="RobinRunner.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"RobinRunner","experimentalVK":false,"fileSizes":{"RobinRunner.pck":13143788,"RobinRunner.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
+        <div id="tab-panel-top" class="tab-panel active">
+          <div class="table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th data-i18n="col_rank">#</th>
+                  <th data-i18n="col_archer">Archer</th>
+                  <th data-i18n="col_score">Score</th>
+                  <th data-i18n="col_distance">Distance</th>
+                  <th data-i18n="col_coins">Coins</th>
+                  <th data-i18n="col_when">Date</th>
+                </tr>
+              </thead>
+              <tbody id="top-scores-tbody"></tbody>
+            </table>
+          </div>
+          <div id="top-empty-state" class="empty-ledger" hidden>
+            <p class="empty-emoji" aria-hidden="true">🏹</p>
+            <p data-i18n="empty_scores">No runs recorded yet. Launch the game and set your first high score!</p>
+          </div>
+        </div>
 
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
+        <div id="tab-panel-recent" class="tab-panel" hidden>
+          <div class="table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th data-i18n="col_archer">Archer</th>
+                  <th data-i18n="col_score">Score</th>
+                  <th data-i18n="col_distance">Distance</th>
+                  <th data-i18n="col_coins">Coins</th>
+                  <th data-i18n="col_when">Date</th>
+                </tr>
+              </thead>
+              <tbody id="recent-runs-tbody"></tbody>
+            </table>
+          </div>
+          <div id="recent-empty-state" class="empty-ledger" hidden>
+            <p class="empty-emoji" aria-hidden="true">🌲</p>
+            <p data-i18n="empty_recent">Your recent trail runs will appear here automatically after each game.</p>
+          </div>
+        </div>
 
-	let initializing = true;
-	let statusMode = '';
+        <div id="tab-panel-global" class="tab-panel" hidden>
+          <div class="coming-soon-box">
+            <div class="coming-soon-badge" data-i18n="global_badge">COMING SOON</div>
+            <h3 data-i18n="global_heading">Global Woodland Leaderboard</h3>
+            <p data-i18n="global_desc">
+              Your local scores and archer profile are already being tracked in this ledger. Global online rankings will plug straight into this board in an upcoming update!
+            </p>
+          </div>
+        </div>
 
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
-	}
+        <div class="ledger-footer">
+          <span class="ledger-note" data-i18n="ledger_local_note">Saved locally in your browser • Auto-synced when a browser run ends</span>
+          <button type="button" id="reset-stats-btn" class="text-danger-btn" data-i18n="btn_reset_stats">Reset Local Scores</button>
+        </div>
+      </article>
 
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
+      <!-- Field Guide (Controls & Combat Tips) -->
+      <aside class="notebook-card guide-card">
+        <div class="notebook-rings small-rings" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="notebook-header-banner">
+          <h2 class="outlined-title" data-i18n="guide_title">FIELD GUIDE</h2>
+        </div>
 
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
+        <div class="guide-section">
+          <h3 class="guide-heading" data-i18n="guide_desktop_controls">Desktop / Web Controls</h3>
+          <ul class="controls-list">
+            <li><span data-i18n="ctrl_lanes">Switch Lanes</span><span class="keycaps"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span></li>
+            <li><span data-i18n="ctrl_jump">Jump</span><span class="keycaps"><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd></span></li>
+            <li><span data-i18n="ctrl_duck">Duck / Fast-Fall</span><span class="keycaps"><kbd>S</kbd> / <kbd>↓</kbd></span></li>
+            <li><span data-i18n="ctrl_shoot">Shoot Arrow</span><span class="keycaps"><kbd>F</kbd> / <kbd data-i18n="key_click">Click</kbd></span></li>
+            <li><span data-i18n="ctrl_pause">Pause</span><span class="keycaps"><kbd>Esc</kbd> / <kbd>P</kbd></span></li>
+          </ul>
+        </div>
 
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
+        <div class="guide-section">
+          <h3 class="guide-heading" data-i18n="guide_mobile_controls">Android Touch Controls</h3>
+          <ul class="controls-list compact">
+            <li><span data-i18n="ctrl_lanes">Switch Lanes</span><span class="gesture-tag" data-i18n="gest_lr">Swipe ◀ ▶</span></li>
+            <li><span data-i18n="ctrl_jump">Jump</span><span class="gesture-tag" data-i18n="gest_up">Swipe ▲</span></li>
+            <li><span data-i18n="ctrl_duck">Duck / Fast-Fall</span><span class="gesture-tag" data-i18n="gest_down">Swipe ▼</span></li>
+            <li><span data-i18n="ctrl_shoot">Shoot Arrow</span><span class="gesture-tag" data-i18n="gest_dtap">Double-Tap</span></li>
+          </ul>
+        </div>
 
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
-}());
-		</script>
-	</body>
+        <div class="guide-tips">
+          <div class="tip-pill"><span aria-hidden="true">🔥</span><span data-i18n="tip_flame">Flame arrows burn lethal trees; normal arrows topple ladders &amp; score target bullseyes.</span></div>
+          <div class="tip-pill"><span aria-hidden="true">⭐</span><span data-i18n="tip_combo">Chain 10 star coins for +10% score multiplier!</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Downloads Section (Live GitHub Releases) -->
+    <section id="downloads" class="notebook-card downloads-card">
+      <div class="notebook-rings" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="notebook-header-banner">
+        <h2 class="outlined-title" data-i18n="downloads_title">LATEST RELEASES &amp; DOWNLOADS</h2>
+      </div>
+
+      <div class="release-meta-row">
+        <div class="release-tag-wrap">
+          <span class="release-pill-badge" id="release-version-badge">v0.2.0</span>
+          <span id="release-date-text" class="release-date-text"></span>
+        </div>
+        <div class="release-links-row">
+          <a id="release-notes-link" href="https://github.com/emrullah-enis-ctnky/RobinRunnerGame-Godot/releases" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm" data-i18n="btn_release_notes">Release Notes</a>
+          <a href="https://github.com/emrullah-enis-ctnky/RobinRunnerGame-Godot" target="_blank" rel="noopener noreferrer" class="btn btn-wood btn-sm" data-i18n="btn_github">GitHub Repo</a>
+        </div>
+      </div>
+
+      <div id="downloads-grid" class="downloads-grid">
+        <!-- Populated dynamically via GitHub Releases API (with clean fallback cards) -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      <strong>RobinRunner</strong> •
+      <span data-i18n="footer_built">Built with Godot Engine 4 &amp; GitHub Actions</span> •
+      <a href="https://github.com/emrullah-enis-ctnky/RobinRunnerGame-Godot/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+    </p>
+  </footer>
+
+  <!-- Username Welcome / Switch Modal -->
+  <div id="username-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="notebook-card modal-card">
+      <div class="notebook-rings small-rings" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <button type="button" id="modal-close-btn" class="modal-close-tab" aria-label="Close" hidden>✕</button>
+      <div class="notebook-header-banner">
+        <h2 id="modal-title" class="outlined-title" data-i18n="modal_welcome_title">JOIN THE TRAIL</h2>
+      </div>
+
+      <p class="modal-desc" data-i18n="modal_welcome_desc">
+        Choose your Archer Name to personalize your dashboard and track your personal high scores &amp; trail history.
+      </p>
+
+      <form id="username-form" class="username-form" autocomplete="off">
+        <label for="username-input" class="sr-only" data-i18n="modal_input_label">Archer Name</label>
+        <div class="input-row">
+          <input
+            type="text"
+            id="username-input"
+            class="parchment-input"
+            minlength="2"
+            maxlength="20"
+            required
+            placeholder="e.g. SwiftOak"
+          />
+          <button type="button" id="random-name-btn" class="btn btn-secondary btn-icon-only" title="Random Archer Name" aria-label="Generate random archer name">🎲</button>
+        </div>
+        <p id="username-error" class="input-error" hidden></p>
+
+        <div id="saved-profiles-wrap" class="saved-profiles" hidden>
+          <span class="saved-profiles-label" data-i18n="modal_saved_profiles">Recent Archers:</span>
+          <div id="saved-profiles-list" class="saved-profiles-chips"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block" data-i18n="modal_submit_btn">
+          ENTER ARCHER CAMP
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Full-Viewport Embedded Game Stage -->
+  <div id="game-stage" class="game-stage" hidden>
+    <div class="game-stage-bar">
+      <div class="stage-bar-left">
+        <span class="stage-archer-chip">
+          <span aria-hidden="true">🏹</span>
+          <strong id="stage-username">Archer</strong>
+        </span>
+        <span class="stage-best-chip">
+          <span data-i18n="stage_best">Best:</span>
+          <strong id="stage-best-score">0</strong>
+        </span>
+      </div>
+      <div class="stage-bar-right">
+        <button type="button" id="stage-fullscreen-btn" class="btn btn-secondary btn-sm" data-i18n="btn_fullscreen">⛶ Fullscreen</button>
+        <button type="button" id="stage-exit-btn" class="btn btn-danger btn-sm" data-i18n="btn_back_dashboard">← Dashboard</button>
+      </div>
+    </div>
+    <div id="game-frame-wrap" class="game-frame-wrap">
+      <div id="game-loading" class="game-loading">
+        <div class="loading-spinner"></div>
+        <p data-i18n="stage_loading">Loading RobinRunner 3D Engine...</p>
+      </div>
+      <!-- iframe injected on demand when clicking Play -->
+    </div>
+  </div>
+
+  <!-- Celebratory Toast Notification -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
 </html>
-
